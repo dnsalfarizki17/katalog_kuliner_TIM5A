@@ -1,0 +1,10 @@
+{
+  "_comment": "Daftar pilihan lisensi/izin yang dapat dipilih kreator. Ini daftar pilihan, bukan klaim hukum. Kurator wajib memeriksa bukti izin pada setiap karya.",
+  "licenses": [
+    { "code": "CC-BY-4.0", "name": "Creative Commons Atribusi 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+    { "code": "CC-BY-SA-4.0", "name": "Creative Commons Atribusi-BerbagiSerupa 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/" },
+    { "code": "CC-BY-NC-4.0", "name": "Creative Commons Atribusi-NonKomersial 4.0", "url": "https://creativecommons.org/licenses/by-nc/4.0/" },
+    { "code": "CC0-1.0", "name": "CC0 1.0 Domain Publik", "url": "https://creativecommons.org/publicdomain/zero/1.0/" },
+    { "code": "IZIN-PEMILIK", "name": "Izin tertulis dari pemilik karya (jelaskan pada catatan izin)", "url": null }
+  ]
+}

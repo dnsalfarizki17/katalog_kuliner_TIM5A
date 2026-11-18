@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.pytest_cache/
+# data & artefak besar
+backend/storage/
+backend/*.db
+AI/dataset/raw/
+AI/dataset/processed/
+AI/models/*.pt
+AI/models/*.joblib
+blockchain/cache/
+blockchain/artifacts/
+blockchain/coverage/
+blockchain/coverage.json
+.cache/

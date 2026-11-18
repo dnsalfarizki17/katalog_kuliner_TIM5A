@@ -1,0 +1,9 @@
+{
+  "_comment": "KONFIGURASI SEMENTARA. Proposal belum menetapkan tiga kategori hidangan (masih [Kategori 1..3]). Ganti 'name' dan 'description' setelah keputusan kelompok; 'slug' dipakai sebagai label kelas AI sehingga jika slug diganti, dataset dan model harus dilatih ulang. Urutan array = urutan indeks kelas model.",
+  "provisional": true,
+  "categories": [
+    { "slug": "kategori-1", "name": "Kategori 1 (sementara)", "description": "Menunggu keputusan kelompok." },
+    { "slug": "kategori-2", "name": "Kategori 2 (sementara)", "description": "Menunggu keputusan kelompok." },
+    { "slug": "kategori-3", "name": "Kategori 3 (sementara)", "description": "Menunggu keputusan kelompok." }
+  ]
+}
