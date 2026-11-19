@@ -27,6 +27,16 @@ def ds(tmp_path_factory):
     return root
 
 
+@pytest.fixture(scope="module")
+def trained(ds):
+    """Latih model kecil pada data sintetis bila belum ada, agar tes yang membutuhkannya dapat dijalankan sendiri."""
+    if not ((ds / "models" / "cnn.pt").exists() and (ds / "models" / "svm.joblib").exists()):
+        run("make_splits.py", ds)
+        run("train_svm.py", ds)
+        run("train_cnn.py", ds, "--arch", "small_cnn", "--mode", "scratch", "--epochs", "2", "--patience", "2")
+    return ds
+
+
 def test_audit_catches_problems(tmp_path):
     make_dataset(tmp_path, groups_per_class=4, per_group=2)
     m = pd.read_csv(tmp_path / "manifest.csv")
@@ -101,7 +111,8 @@ def test_frozen_requires_local_pretrained_weights(ds):
     assert r.returncode != 0
 
 
-def test_checkpoint_reload_and_evaluation_outputs(ds):
+def test_checkpoint_reload_and_evaluation_outputs(trained):
+    ds = trained
     import cnn as cnnlib
     import numpy as np
     from common import normalize
@@ -123,7 +134,8 @@ def test_checkpoint_reload_and_evaluation_outputs(ds):
     assert (ds / "eval" / "results" / "smoke" / "confusion_svm.png").exists()
 
 
-def test_evaluate_refuses_stale_checkpoint_after_resplit(ds):
+def test_evaluate_refuses_stale_checkpoint_after_resplit(trained):
+    ds = trained
     run("make_splits.py", ds, "--seed", "99")  # split berubah -> checkpoint lama tidak valid untuk test baru
     r = run("evaluate.py", ds, "--cnn", f"cnn={ds / 'models' / 'cnn.pt'}", check=False)
     assert r.returncode != 0 and "split berbeda" in r.stdout + r.stderr
@@ -155,7 +167,8 @@ def service_client(models_dir, categories):
     return TestClient(appmod.app)
 
 
-def test_service_503_without_models_then_real_inference(ds, tmp_path):
+def test_service_503_without_models_then_real_inference(trained, tmp_path):
+    ds = trained
     cats = AI.parent / "config" / "categories.json"
     with service_client(tmp_path / "kosong", cats) as c:
         h = c.get("/health").json()
@@ -173,7 +186,8 @@ def test_service_503_without_models_then_real_inference(ds, tmp_path):
         assert c.post("/classify", files={"file": ("a.jpg", b"", "image/jpeg")}).status_code == 422
 
 
-def test_service_rejects_checkpoint_with_mismatched_classes(ds, tmp_path):
+def test_service_rejects_checkpoint_with_mismatched_classes(trained, tmp_path):
+    ds = trained
     cats = tmp_path / "cats.json"
     cats.write_text(json.dumps({"categories": [{"slug": "a"}, {"slug": "b"}, {"slug": "c"}]}))
     with service_client(ds / "models", cats) as c:
