@@ -1,0 +1,146 @@
+"""Endpoint publik: galeri, detail, gambar, verifikasi blockchain, konfigurasi, kesehatan."""
+from __future__ import annotations
+
+import hashlib
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import FileResponse
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from ..config import get_settings
+from ..db import get_db
+from ..models import Category, Dish, DishImage, DishStatus, User
+from ..security import get_optional_user
+from ..serializers import PUBLIC_STATUSES, asset_out, can_view, dish_card, dish_detail
+from ..services import ai_client, chain, ipfs
+
+router = APIRouter(prefix="/api", tags=["publik"])
+
+
+@router.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@router.get("/system/status")
+def system_status():
+    s = get_settings()
+    chain_ok, chain_err = True, None
+    try:
+        chain.w3()
+    except chain.ChainUnavailable as e:
+        chain_ok, chain_err = False, str(e)
+    from ..services.llm import get_provider, LLMNotConfigured
+
+    try:
+        get_provider()
+        llm_ok = True
+    except LLMNotConfigured:
+        llm_ok = False
+    return {
+        "ai_service": ai_client.health(),
+        "llm_configured": llm_ok,
+        "ipfs": ipfs.provider_info(),
+        "chain": {**chain.public_config(), "rpc_reachable": chain_ok, "error": chain_err},
+        "env": s.app_env,
+    }
+
+
+@router.get("/chain/config")
+def chain_config():
+    return chain.public_config()
+
+
+@router.get("/gallery")
+def gallery(
+    q: str | None = Query(default=None, max_length=100),
+    category: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=12, ge=1, le=48),
+    db: Session = Depends(get_db),
+):
+    stmt = select(Dish).where(Dish.status.in_(PUBLIC_STATUSES))
+    if q:
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(or_(Dish.name.ilike(like), Dish.origin_region.ilike(like), Dish.work_id.ilike(like)))
+    if category:
+        stmt = stmt.join(Category, Dish.category_id == Category.id).where(Category.slug == category)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(Dish.id.desc()).offset((page - 1) * page_size).limit(page_size)).all()
+    return {"total": total, "page": page, "page_size": page_size, "items": [dish_card(d) for d in rows]}
+
+
+@router.get("/gallery/{work_id}")
+def gallery_detail(work_id: str, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    d = db.scalar(select(Dish).where(Dish.work_id == work_id))
+    if not d or not can_view(d, user):
+        raise HTTPException(404, "Karya tidak ditemukan.")
+    full = bool(user and (d.creator_id == user.id or user.role.value == "curator"))
+    return dish_detail(d, user, full=False if d.status in PUBLIC_STATUSES and not full else full)
+
+
+@router.get("/images/{image_id}")
+def image(image_id: int, token_user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    img = db.get(DishImage, image_id)
+    if not img or not can_view(img.dish, token_user):
+        raise HTTPException(404, "Gambar tidak ditemukan.")
+    path = get_settings().storage_dir / "images" / img.filename
+    if not path.exists():
+        raise HTTPException(410, "Berkas gambar hilang.")
+    return FileResponse(path, media_type=img.mime, headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/ipfs-local/{cid}")
+def ipfs_local(cid: str):
+    """Gateway sederhana untuk penyedia 'local' (DEV). Tidak aktif untuk penyedia lain."""
+    if get_settings().ipfs_provider.lower() != "local":
+        raise HTTPException(404, "Gateway lokal hanya aktif pada IPFS_PROVIDER=local.")
+    try:
+        data = ipfs.fetch_bytes(cid)
+    except ipfs.IPFSUnavailable as e:
+        raise HTTPException(404, str(e))
+    return Response(data, media_type="application/octet-stream", headers={"X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/verify/{work_id}")
+def verify(work_id: str, check_ipfs: bool = False, db: Session = Depends(get_db)):
+    """Halaman verifikasi: hanya menampilkan data yang benar-benar tersedia. Tidak ada data blockchain palsu."""
+    d = db.scalar(select(Dish).where(Dish.work_id == work_id))
+    if not d or d.status not in PUBLIC_STATUSES:
+        raise HTTPException(404, "Karya tidak ditemukan.")
+    out = {
+        "work_id": d.work_id,
+        "name": d.name,
+        "status": d.status.value,
+        "is_demo": d.is_demo,
+        "published": d.status == DishStatus.published and d.asset is not None,
+        "asset": asset_out(d),
+        "onchain": None,
+        "ipfs": None,
+        "ipfs_provider": ipfs.provider_info(),
+    }
+    if not out["published"]:
+        out["message"] = "Karya ini belum diterbitkan sebagai token ERC-721; tidak ada bukti blockchain."
+        return out
+    a = d.asset
+    try:
+        out["onchain"] = {"ok": True, **chain.read_token(a.token_id)}
+        if out["onchain"]["work_id"] != d.work_id:
+            out["onchain"]["ok"] = False
+            out["onchain"]["warning"] = "ID karya on-chain berbeda dari database."
+    except chain.ChainUnavailable as e:
+        out["onchain"] = {"ok": False, "error": str(e)}
+    except Exception as e:  # noqa: BLE001
+        out["onchain"] = {"ok": False, "error": f"Pembacaan on-chain gagal ({type(e).__name__})."}
+    if check_ipfs:
+        res = {"metadata_cid": d.metadata_cid, "state": "unknown"}
+        try:
+            data = ipfs.fetch_bytes(d.metadata_cid)
+            res["state"] = "ok" if hashlib.sha256(data).hexdigest() == d.metadata_sha256 else "changed"
+            if res["state"] == "changed":
+                res["warning"] = "Isi metadata pada CID tidak sama dengan yang tercatat saat penerbitan."
+        except ipfs.IPFSUnavailable as e:
+            res.update(state="unreachable", error=str(e))
+        out["ipfs"] = res
+    return out

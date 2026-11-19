@@ -19,3 +19,5 @@ blockchain/artifacts/
 blockchain/coverage/
 blockchain/coverage.json
 .cache/
+blockchain/deployments/localhost-*.json
+blockchain/deployments/hardhat-*.json

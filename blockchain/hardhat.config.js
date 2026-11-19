@@ -36,7 +36,8 @@ module.exports = {
     settings: { optimizer: { enabled: true, runs: 200 }, evmVersion: "cancun" },
   },
   networks: {
-    hardhat: { chainId: 31337 },
+    // HARDHAT_NO_THROW=1: transaksi revert tetap ditambang (status 0) agar dapat diuji dari sisi backend.
+    hardhat: { chainId: 31337, throwOnTransactionFailures: !process.env.HARDHAT_NO_THROW },
     localhost: { url: "http://127.0.0.1:8545", chainId: 31337 },
     ...(SEPOLIA_RPC_URL
       ? {
