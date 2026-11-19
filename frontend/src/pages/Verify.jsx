@@ -1,0 +1,67 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../api";
+import { Loading, Notice } from "../components";
+
+function Row({ k, children }) { return children ? (<><dt>{k}</dt><dd>{children}</dd></>) : null; }
+
+export default function Verify() {
+  const { workId } = useParams();
+  const [v, setV] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = (checkIpfs = false) => {
+    setBusy(true);
+    return api(`/api/verify/${workId}${checkIpfs ? "?check_ipfs=true" : ""}`, { auth: false }).then(setV).catch((e) => setErr(e.status === 404 ? "Karya tidak ditemukan." : e.message)).finally(() => setBusy(false));
+  };
+  useEffect(() => { setV(null); setErr(""); load(); /* eslint-disable-next-line */ }, [workId]);
+  if (err) return <div className="wrap section"><Notice kind="error">{err}</Notice></div>;
+  if (!v) return <div className="wrap section"><Loading what="data verifikasi" /></div>;
+  const a = v.asset, on = v.onchain;
+  return (
+    <div className="wrap section" style={{ maxWidth: 860 }}>
+      <h1 style={{ fontSize: "clamp(2rem,5vw,3rem)" }}>Verifikasi aset digital</h1>
+      <p><Link to={`/karya/${v.work_id}`}>{v.name}</Link> ({v.work_id}){v.is_demo && <span className="badge demo" style={{ marginLeft: ".5rem" }}>DEMO</span>}</p>
+      {!v.published ? (
+        <Notice kind="warn" data-testid="not-published">{v.message}</Notice>
+      ) : (
+        <>
+          <Notice kind="ok">Transaksi penerbitan terkonfirmasi pada jaringan {a.chain_id}. Data di bawah berasal dari database katalog dan pembacaan langsung kontrak.</Notice>
+          {on && !on.ok && <Notice kind="error">Pembacaan langsung dari blockchain gagal: {on.error || on.warning}. Data on-chain di bawah mungkin tidak terkini.</Notice>}
+          {on?.ok && on.warning && <Notice kind="error">{on.warning}</Notice>}
+          <dl className="facts panel" data-testid="verify-fields">
+            <Row k="ID karya">{v.work_id}</Row>
+            <Row k="Nama karya">{v.name}</Row>
+            <Row k="Token ID">{String(a.token_id)}</Row>
+            <Row k="Pemilik token saat ini">{on?.ok ? <span className="mono">{on.owner}</span> : "tidak dapat dibaca saat ini"}</Row>
+            <Row k="Alamat kreator"><span className="mono">{a.creator_address}</span></Row>
+            <Row k="Alamat Smart Contract"><span className="mono">{a.contract_address}</span></Row>
+            <Row k="CID metadata IPFS"><span className="mono">{a.metadata_cid}</span></Row>
+            <Row k="CID foto IPFS"><span className="mono">{a.image_cid}</span></Row>
+            <Row k="Token URI"><span className="mono">{on?.ok ? on.token_uri : a.token_uri}</span></Row>
+            <Row k="Chain ID">{String(a.chain_id)}</Row>
+            <Row k="Status transaksi">Berhasil (terkonfirmasi di blok {a.block_number})</Row>
+            <Row k="Transaction hash"><span className="mono">{a.mint_tx_hash}</span></Row>
+            <Row k="GasUsed">{String(a.gas_used)}</Row>
+            <Row k="Penerbit (kurator)"><span className="mono">{a.curator_address}</span></Row>
+            <Row k="Tautan penjelajah blok">{a.explorer_tx_url ? <a href={a.explorer_tx_url} target="_blank" rel="noreferrer">Lihat transaksi</a> : <span className="muted">Penjelajah belum dikonfigurasi untuk jaringan ini (jaringan lokal tidak memilikinya).</span>}</Row>
+          </dl>
+          <div className="panel stack">
+            <h2>Ketersediaan berkas IPFS</h2>
+            {v.ipfs_provider?.dev_only && <Notice kind="warn">{v.ipfs_provider.warning}</Notice>}
+            <p className="muted">CID tidak menjamin berkas selalu tersedia. Pemeriksaan ini mengambil metadata dari CID dan membandingkannya dengan yang tercatat saat penerbitan.</p>
+            <button className="btn" disabled={busy} onClick={() => load(true)}>Periksa berkas IPFS</button>
+            {v.ipfs && (
+              <Notice kind={v.ipfs.state === "ok" ? "ok" : "error"} data-testid="ipfs-result">
+                {v.ipfs.state === "ok" && "Metadata dapat diakses dan sama dengan yang tercatat."}
+                {v.ipfs.state === "changed" && (v.ipfs.warning || "Isi berubah.")}
+                {v.ipfs.state === "unreachable" && `CID tidak dapat diakses: ${v.ipfs.error}`}
+              </Notice>
+            )}
+          </div>
+        </>
+      )}
+      <p className="small muted">Token mencatat kepemilikan edisi digital dan rujukan metadata. Token tidak otomatis membuktikan hak cipta atau keaslian seluruh isi.</p>
+    </div>
+  );
+}
