@@ -49,6 +49,8 @@ module.exports = {
         }
       : {}),
   },
+  // Opsional: verifikasi kode sumber di Etherscan (`npx hardhat verify`). Kosong = tidak dipakai.
+  etherscan: { apiKey: process.env.ETHERSCAN_API_KEY || "" },
   paths: { sources: "./contracts", tests: "./test", cache: "./cache", artifacts: "./artifacts" },
   mocha: { timeout: 120000 },
 };

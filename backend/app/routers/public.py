@@ -103,6 +103,38 @@ def ipfs_local(cid: str):
     return Response(data, media_type="application/octet-stream", headers={"X-Content-Type-Options": "nosniff"})
 
 
+def _check_object(cid: str | None, expected_sha: str | None, what: str) -> dict:
+    """Ambil berkas berdasarkan CID lalu bandingkan SHA-256 dengan nilai yang dicatat saat penerbitan; juga status pin."""
+    res = {"cid": cid, "state": "unknown", "pinned": None}
+    if not cid or not expected_sha:
+        res.update(state="unknown", error=f"CID/hash {what} tidak tercatat.")
+        return res
+    try:
+        data = ipfs.fetch_bytes(cid)
+        res["state"] = "ok" if hashlib.sha256(data).hexdigest() == expected_sha else "changed"
+        if res["state"] == "changed":
+            res["warning"] = f"Isi {what} pada CID tidak sama dengan yang tercatat saat penerbitan."
+    except ipfs.IPFSUnavailable as e:
+        res.update(state="unreachable", error=str(e))
+    try:
+        res["pinned"] = ipfs.check_pinned(cid)
+    except ipfs.IPFSUnavailable as e:
+        res["pin_error"] = str(e)  # status pin tidak diketahui (bukan berarti tidak dipin)
+    return res
+
+
+def _check_ipfs(d: Dish) -> dict:
+    prim = next((i for i in d.images if i.is_primary), d.images[0] if d.images else None)
+    meta = _check_object(d.metadata_cid, d.metadata_sha256, "metadata")
+    img = _check_object(prim.cid if prim else None, prim.sha256 if prim else None, "foto")
+    overall = "ok" if meta["state"] == img["state"] == "ok" else ("changed" if "changed" in (meta["state"], img["state"]) else ("unreachable" if "unreachable" in (meta["state"], img["state"]) else "unknown"))
+    out = {"metadata_cid": d.metadata_cid, "state": meta["state"], "overall": overall, "metadata": meta, "image": img}
+    for k in ("warning", "error"):
+        if k in meta:
+            out[k] = meta[k]
+    return out
+
+
 @router.get("/verify/{work_id}")
 def verify(work_id: str, check_ipfs: bool = False, db: Session = Depends(get_db)):
     """Halaman verifikasi: hanya menampilkan data yang benar-benar tersedia. Tidak ada data blockchain palsu."""
@@ -134,13 +166,5 @@ def verify(work_id: str, check_ipfs: bool = False, db: Session = Depends(get_db)
     except Exception as e:  # noqa: BLE001
         out["onchain"] = {"ok": False, "error": f"Pembacaan on-chain gagal ({type(e).__name__})."}
     if check_ipfs:
-        res = {"metadata_cid": d.metadata_cid, "state": "unknown"}
-        try:
-            data = ipfs.fetch_bytes(d.metadata_cid)
-            res["state"] = "ok" if hashlib.sha256(data).hexdigest() == d.metadata_sha256 else "changed"
-            if res["state"] == "changed":
-                res["warning"] = "Isi metadata pada CID tidak sama dengan yang tercatat saat penerbitan."
-        except ipfs.IPFSUnavailable as e:
-            res.update(state="unreachable", error=str(e))
-        out["ipfs"] = res
+        out["ipfs"] = _check_ipfs(d)
     return out

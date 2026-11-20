@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     llm_api_key: Optional[str] = None
     llm_model: Optional[str] = None
     llm_base_url: Optional[str] = None  # untuk openai_compatible
+    llm_anthropic_url: str = "https://api.anthropic.com"
     llm_timeout: float = 60.0
     llm_max_tokens: int = 700
 
@@ -46,6 +47,7 @@ class Settings(BaseSettings):
     ipfs_provider: str = "local"  # local | kubo | pinata
     ipfs_kubo_api_url: str = "http://127.0.0.1:5001"
     ipfs_pinata_jwt: Optional[str] = None
+    ipfs_pinata_api_url: str = "https://api.pinata.cloud"
     ipfs_gateway_url: str = "https://ipfs.io/ipfs/"
     ipfs_timeout: float = 60.0
 

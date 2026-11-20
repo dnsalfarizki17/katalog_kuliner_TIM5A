@@ -73,6 +73,9 @@ def main():
     ap.add_argument("--mode", choices=cnnlib.MODES, default="scratch")
     ap.add_argument("--weights-path", type=Path)
     ap.add_argument("--weights-source", help="asal/versi/lisensi bobot pralatih (wajib bila --weights-path)")
+    ap.add_argument("--norm", choices=["train", "imagenet"], default="train",
+                    help="normalisasi input: 'train' = mean/std dari split train (default, sesuai proposal); 'imagenet' = statistik ImageNet, "
+                         "hanya untuk frozen/finetune karena bobot ImageNet dikalibrasi dengannya. Pilihan dicatat di checkpoint dan dipakai saat inferensi.")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--lr", type=float, default=None)
@@ -91,11 +94,16 @@ def main():
     if a.weights_path and not a.weights_source:
         raise SystemExit("Catat asal/versi/lisensi bobot dengan --weights-source.")
 
+    if a.norm == "imagenet" and a.mode == "scratch":
+        raise SystemExit("--norm imagenet hanya bermakna untuk bobot pralatih (frozen/finetune).")
+
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
     torch.set_num_threads(max(1, torch.get_num_threads()))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     slugs = load_class_slugs(paths.categories)
     pp = json.loads(paths.preprocess_json.read_text())
+    if a.norm == "imagenet":
+        pp = {**pp, "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225]}
     df = read_splits(paths, ("train", "val"))  # test sengaja tidak dibaca
     tr, va = df[df["split"] == "train"], df[df["split"] == "val"]
     print("train:", class_counts(tr, slugs), "| val:", class_counts(va, slugs), "| device:", device)
@@ -157,6 +165,7 @@ def main():
         "weights_source": a.weights_source if a.weights_path else "tanpa bobot pralatih (dilatih dari nol)",
         "weights_file_sha256": sha256_file(a.weights_path) if a.weights_path else None, "weights_load": winfo,
         "splits_sha256": splits_sha, "torch_version": str(torch.__version__), "created_at": now_iso(), "train_seconds": round(time.time() - t0, 1),
+        "normalization": "statistik split train" if a.norm == "train" else "ImageNet (0.485,0.456,0.406 / 0.229,0.224,0.225)",
         "selection_criterion": "macro-F1 validasi (test tidak dipakai)",
         "model_version": f"cnn-{a.arch}-{a.mode}-{splits_sha[:8]}-e{best_ep}",
     }

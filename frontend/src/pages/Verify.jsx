@@ -49,14 +49,26 @@ export default function Verify() {
           <div className="panel stack">
             <h2>Ketersediaan berkas IPFS</h2>
             {v.ipfs_provider?.dev_only && <Notice kind="warn">{v.ipfs_provider.warning}</Notice>}
-            <p className="muted">CID tidak menjamin berkas selalu tersedia. Pemeriksaan ini mengambil metadata dari CID dan membandingkannya dengan yang tercatat saat penerbitan.</p>
+            <p className="muted">CID tidak menjamin berkas selalu tersedia. Pemeriksaan ini mengambil metadata dan foto dari CID masing-masing dan membandingkannya dengan yang tercatat saat penerbitan.</p>
             <button className="btn" disabled={busy} onClick={() => load(true)}>Periksa berkas IPFS</button>
             {v.ipfs && (
-              <Notice kind={v.ipfs.state === "ok" ? "ok" : "error"} data-testid="ipfs-result">
-                {v.ipfs.state === "ok" && "Metadata dapat diakses dan sama dengan yang tercatat."}
-                {v.ipfs.state === "changed" && (v.ipfs.warning || "Isi berubah.")}
-                {v.ipfs.state === "unreachable" && `CID tidak dapat diakses: ${v.ipfs.error}`}
-              </Notice>
+              <div className="stack" data-testid="ipfs-result">
+                <Notice kind={v.ipfs.overall === "ok" ? "ok" : "error"}>
+                  {v.ipfs.overall === "ok" && "Metadata dan foto dapat diakses dan sama dengan yang tercatat saat penerbitan."}
+                  {v.ipfs.overall === "changed" && "Ada berkas yang isinya tidak sama dengan yang tercatat saat penerbitan."}
+                  {v.ipfs.overall === "unreachable" && "Ada berkas yang tidak dapat diakses lewat CID-nya."}
+                  {v.ipfs.overall === "unknown" && "Status berkas tidak dapat dipastikan."}
+                </Notice>
+                <ul className="small">
+                  {[["Metadata", v.ipfs.metadata], ["Foto", v.ipfs.image]].map(([label, o]) => (
+                    <li key={label}>
+                      {label}: {o.state === "ok" ? "sama dengan yang tercatat" : o.state === "changed" ? (o.warning || "isi berubah") : o.state === "unreachable" ? `tidak dapat diakses (${o.error})` : (o.error || "tidak diketahui")}
+                      {" · "}
+                      {o.pinned === true ? "dipin pada penyedia" : o.pinned === false ? "tidak dipin pada penyedia" : "status pin tidak diketahui"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
         </>

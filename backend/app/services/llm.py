@@ -100,13 +100,13 @@ def render_context(ctx: dict) -> str:
 class AnthropicProvider:
     name = "anthropic"
 
-    def __init__(self, api_key: str, model: str, timeout: float):
-        self.api_key, self.model, self.timeout = api_key, model, timeout
+    def __init__(self, api_key: str, model: str, timeout: float, base_url: str = "https://api.anthropic.com"):
+        self.api_key, self.model, self.timeout, self.base_url = api_key, model, timeout, base_url.rstrip("/")
 
     def complete(self, system, messages, max_tokens):
         try:
             r = httpx.post(
-                "https://api.anthropic.com/v1/messages",
+                f"{self.base_url}/v1/messages",
                 headers={"x-api-key": self.api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
                 json={"model": self.model, "max_tokens": max_tokens, "system": system, "messages": messages},
                 timeout=self.timeout,
@@ -148,7 +148,7 @@ def get_provider() -> Provider:
     if not s.llm_api_key or not s.llm_model:
         raise LLMNotConfigured("LLM_API_KEY dan LLM_MODEL wajib diisi untuk provider '%s'." % p)
     if p == "anthropic":
-        return AnthropicProvider(s.llm_api_key, s.llm_model, s.llm_timeout)
+        return AnthropicProvider(s.llm_api_key, s.llm_model, s.llm_timeout, s.llm_anthropic_url)
     if p == "openai_compatible":
         if not s.llm_base_url:
             raise LLMNotConfigured("LLM_BASE_URL wajib diisi untuk provider 'openai_compatible'.")

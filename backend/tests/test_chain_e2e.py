@@ -238,6 +238,30 @@ def test_scenario6_ipfs_media_changed_or_missing_detected(client, node):
     assert v["published"] is True and v["onchain"]["ok"]  # bukti on-chain tetap terbaca terpisah dari IPFS
 
 
+def test_scenario6_photo_media_changed_or_missing_detected(client, node):
+    """Skenario 6 untuk MEDIA (foto): berkas foto di IPFS berubah / hilang harus terdeteksi walau metadata utuh."""
+    w3 = node["w3"]
+    ctok, ktok, did = approved_dish(client, node, "J")
+    prep = prepare(client, ktok, did)
+    c = contract(w3, prep["contract_address"])
+    m = prep["mint"]
+    txh = send(w3, c.functions.mint(m["creator"], m["work_id"], m["token_uri"]), hardhat_account(0))
+    assert client.post(f"/api/curation/dishes/{did}/publish/submit-tx", headers=auth(ktok), json={"tx_hash": txh}).json()["dish_status"] == "published"
+    url = f"/api/verify/FOOD-{did:03d}?check_ipfs=true"
+    v = client.get(url).json()
+    assert v["ipfs"]["overall"] == "ok" and v["ipfs"]["image"]["state"] == "ok" and v["ipfs"]["image"]["cid"] == prep["ipfs"]["image_cid"]
+    assert v["ipfs"]["image"]["pinned"] is False  # penyedia local: jujur menyatakan tidak dipin publik
+    path = get_settings().storage_dir / "ipfs-local" / prep["ipfs"]["image_cid"]
+    original = path.read_bytes()
+    path.write_bytes(original + b"\x00tampered")
+    v = client.get(url).json()
+    assert v["ipfs"]["overall"] == "changed" and v["ipfs"]["image"]["state"] == "changed" and v["ipfs"]["metadata"]["state"] == "ok"
+    path.unlink()
+    v = client.get(url).json()
+    assert v["ipfs"]["overall"] == "unreachable" and v["ipfs"]["image"]["state"] == "unreachable" and v["ipfs"]["metadata"]["state"] == "ok"
+    assert v["published"] is True and v["onchain"]["ok"]
+
+
 def test_ipfs_unavailable_blocks_prepare_and_keeps_approved(client, node):
     ctok, ktok, did = approved_dish(client, node, "P")
     s = get_settings()

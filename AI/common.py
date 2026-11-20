@@ -29,6 +29,11 @@ def load_class_slugs(path: Path | None = None) -> list[str]:
     return [c["slug"] for c in json.loads(path.read_text(encoding="utf-8"))["categories"]]
 
 
+def load_license_codes(path: Path | None = None) -> list[str]:
+    path = path or REPO_ROOT / "config" / "licenses.json"
+    return [c["code"] for c in json.loads(path.read_text(encoding="utf-8"))["licenses"]]
+
+
 @dataclass
 class Paths:
     data_root: Path = AI_ROOT / "dataset"

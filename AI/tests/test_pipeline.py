@@ -193,3 +193,36 @@ def test_service_rejects_checkpoint_with_mismatched_classes(trained, tmp_path):
     with service_client(ds / "models", cats) as c:
         h = c.get("/health").json()
         assert h["status"] == "no_models" and "kelas" in h["errors"]["cnn"]
+
+
+def test_frozen_vs_finetune_experiment_wiring_with_random_init_weights(trained, tmp_path):
+    """KABEL, bukan hasil: memastikan jalur frozen/finetune/eksperimen/evaluasi berjalan end-to-end dan frozen benar-benar
+    membekukan backbone. Berkas bobot di sini = inisialisasi ACAK (RANDOM-INIT-TEST-ONLY), BUKAN bobot pralatih;
+    metrik yang keluar tidak bermakna dan tidak boleh dilaporkan."""
+    import torch
+    import torchvision.models as tvm
+
+    wfile = tmp_path / "random_init_resnet18.pth"
+    torch.manual_seed(0)
+    torch.save(tvm.resnet18(weights=None).state_dict(), wfile)
+    r = run("run_experiment.py", trained, "--arch", "resnet18", "--weights-path", str(wfile), "--weights-source", "RANDOM-INIT-TEST-ONLY (bukan bobot pralatih)",
+            "--epochs", "1", "--norm", "imagenet")
+    exp = trained / "models" / "experiments"
+    summ = json.loads((exp / "experiment_summary.json").read_text())
+    assert summ["controlled_variable"].startswith("mode") and summ["selected_by_validation"] in ("frozen", "finetune") and summ["normalization"] == "imagenet"
+    res = json.loads((trained / "eval" / "results" / "experiment-resnet18" / "results.json").read_text())
+    assert {"cnn:frozen", "cnn:finetune", "svm"} <= set(res["models"])
+    assert res["models"]["cnn:frozen"]["weights_source"].startswith("RANDOM-INIT-TEST-ONLY")
+    # frozen: backbone identik dengan berkas bobot (termasuk statistik BN); finetune: backbone berubah
+    import torch as T
+    base = T.load(wfile, weights_only=True)
+    fro = T.load(exp / "cnn_resnet18_frozen.pt", weights_only=True)
+    fin = T.load(exp / "cnn_resnet18_finetune.pt", weights_only=True)
+    assert T.equal(fro["state_dict"]["conv1.weight"], base["conv1.weight"]) and T.equal(fro["state_dict"]["layer1.0.bn1.running_mean"], base["layer1.0.bn1.running_mean"])
+    assert not T.equal(fin["state_dict"]["conv1.weight"], base["conv1.weight"])
+    assert fro["state_dict"]["fc.weight"].shape[0] == 3 and fro["meta"]["normalization"].startswith("ImageNet")
+
+
+def test_imagenet_norm_rejected_for_scratch(trained):
+    r = run("train_cnn.py", trained, "--arch", "small_cnn", "--mode", "scratch", "--norm", "imagenet", "--epochs", "1", check=False)
+    assert r.returncode != 0 and "imagenet" in (r.stdout + r.stderr)

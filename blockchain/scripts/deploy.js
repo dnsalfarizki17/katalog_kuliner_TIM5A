@@ -62,6 +62,11 @@ async function main() {
 
   console.log(JSON.stringify(record, null, 2));
   console.log(`Tersimpan: ${file}`);
+  const explorer = chainId === 11155111 ? "https://sepolia.etherscan.io" : "";
+  console.log("\nLangkah berikutnya (isi pada .env backend; alamat kontrak bersifat publik):");
+  console.log(`  CHAIN_ID=${chainId}\n  CHAIN_NAME=${isLocal ? "Hardhat Lokal" : "Sepolia"}\n  CONTRACT_ADDRESS=${address}`);
+  if (explorer) console.log(`  EXPLORER_TX_URL=${explorer}/tx/\n  EXPLORER_ADDRESS_URL=${explorer}/address/\n  Tautan kontrak: ${explorer}/address/${address}`);
+  console.log(`  Pastikan wallet kurator (${curator}) sama dengan wallet yang ditautkan akun kurator di aplikasi.`);
 }
 
 main().catch((e) => {

@@ -50,34 +50,41 @@ def effective_groups(paths, df, rep) -> dict[str, str]:
 
 
 def split(df: pd.DataFrame, slugs, seed, val_frac, test_frac, min_test, min_val):
+    """Penempatan GLOBAL per grup efektif (bukan per kelas) agar grup/sesi yang mencakup beberapa kelas
+    tetap utuh di satu split. Untuk grup satu-kelas perilakunya sama dengan pembagian per kelas:
+    test diisi dulu sampai target kelas, lalu val, sisanya train."""
     rng = random.Random(seed)
-    assign: dict[str, str] = {}
+    n_cls = {s: int((df["label"] == s).sum()) for s in slugs}
+    t_target = {s: max(min_test, round(n_cls[s] * test_frac)) for s in slugs}
+    v_target = {s: max(min_val, round(n_cls[s] * val_frac)) for s in slugs}
+    groups: dict[str, dict] = defaultdict(lambda: {"files": [], "cls": defaultdict(int)})
+    for fp, g, lab in zip(df["filepath"], df["eff_group"], df["label"]):
+        groups[g]["files"].append(fp)
+        groups[g]["cls"][lab] += 1
     for s in slugs:
-        sub = df[df["label"] == s]
-        groups = defaultdict(list)
-        for fp, g in zip(sub["filepath"], sub["eff_group"]):
-            groups[g].append(fp)
-        keys = sorted(groups)
-        rng.shuffle(keys)
-        n = len(sub)
-        t_target, v_target = max(min_test, round(n * test_frac)), max(min_val, round(n * val_frac))
-        if len(keys) < 3:
-            raise SystemExit(f"Kelas '{s}' hanya punya {len(keys)} grup efektif; butuh >= 3 grup untuk split train/val/test tanpa kebocoran.")
-        counts = {"test": 0, "val": 0}
-        for k in keys:
-            size = len(groups[k])
-            if counts["test"] < t_target:
-                tgt = "test"
-            elif counts["val"] < v_target:
-                tgt = "val"
-            else:
-                tgt = "train"
-            if tgt != "train":
-                counts[tgt] += size
-            for fp in groups[k]:
-                assign[fp] = tgt
-        # pastikan train tidak kosong: bila semua grup terpakai, geser grup val terakhir ke train
-        if not any(assign[fp] == "train" for fp in sub["filepath"]):
+        n_groups = sum(1 for g in groups.values() if s in g["cls"])
+        if n_groups < 3:
+            raise SystemExit(f"Kelas '{s}' hanya punya {n_groups} grup efektif; butuh >= 3 grup untuk split train/val/test tanpa kebocoran.")
+    keys = sorted(groups)
+    rng.shuffle(keys)
+    keys.sort(key=lambda k: -len(groups[k]["cls"]))  # grup lintas-kelas (lebih sulit ditempatkan) lebih dulu; stabil
+    counts = {"test": defaultdict(int), "val": defaultdict(int)}
+    assign: dict[str, str] = {}
+    for k in keys:
+        g = groups[k]
+        if any(counts["test"][c] < t_target[c] for c in g["cls"]):
+            tgt = "test"
+        elif any(counts["val"][c] < v_target[c] for c in g["cls"]):
+            tgt = "val"
+        else:
+            tgt = "train"
+        if tgt != "train":
+            for c, n in g["cls"].items():
+                counts[tgt][c] += n
+        for fp in g["files"]:
+            assign[fp] = tgt
+    for s in slugs:
+        if not any(assign[fp] == "train" for fp in df[df["label"] == s]["filepath"]):
             raise SystemExit(f"Kelas '{s}': data terlalu sedikit/terlalu sedikit grup untuk menyisakan train setelah test>={min_test}, val>={min_val}.")
     return assign
 
