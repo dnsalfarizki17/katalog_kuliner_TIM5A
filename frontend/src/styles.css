@@ -143,6 +143,7 @@ ul.plain li { padding: .55rem 0; border-bottom: 1px solid var(--line); }
 /* ---- dashboard ---- */
 .panel { background: var(--card); border: 1.5px solid var(--line); border-radius: 6px; padding: 1.25rem; }
 .panel + .panel { margin-top: 1.25rem; }
+.two > .panel + .panel, .two > * + * { margin-top: 0; }
 .two { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 table.tbl { width: 100%; border-collapse: collapse; }
 table.tbl th { text-align: left; font-size: .85rem; color: var(--ink-soft); border-bottom: 2px solid var(--ink); padding: .4rem .5rem; }

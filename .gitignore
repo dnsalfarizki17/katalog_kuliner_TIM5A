@@ -21,3 +21,7 @@ blockchain/coverage.json
 .cache/
 blockchain/deployments/localhost-*.json
 blockchain/deployments/hardhat-*.json
+AI/evaluation/results/llm-DRYRUN-*
+e2e/screenshots/
+e2e/last_result.json
+frontend/dist/

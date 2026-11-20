@@ -17,7 +17,7 @@ export default function Landing() {
       <section className="hero">
         <div className="wrap hero-grid">
           <div>
-            <h1>Setiap hidangan punya asal-usulnya.</h1>
+            <h1>Setiap hidangan punya asal‑usulnya.</h1>
             <p className="lead">Galeri kuliner lokal yang dikurasi manusia. Foto, cerita, sumber, dan lisensi tercatat bersama, lalu edisi digitalnya diterbitkan sebagai token yang bisa diperiksa siapa saja.</p>
             <div className="row">
               <Link className="btn kunyit" to="/galeri">Jelajahi galeri</Link>

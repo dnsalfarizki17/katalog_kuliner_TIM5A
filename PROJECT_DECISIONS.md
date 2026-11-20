@@ -30,3 +30,18 @@ Sumber spesifikasi: `Proposal_Kelompok_7_Katalog_Pengetahuan_Kuliner_Revisi_Form
 6. **Penyedia RPC Sepolia** dan akun latihan MetaMask untuk deployment — **belum ada deployment Sepolia**; tidak dilakukan tanpa persetujuan eksplisit.
 7. Kebijakan lisensi default yang diperbolehkan galeri.
 8. Calon 3 pengguna sukarela untuk uji usability.
+
+## C. Keputusan tambahan (dibuat selama implementasi backend/AI/frontend/E2E)
+
+| # | Keputusan | Alasan |
+|---|-----------|--------|
+| T14 | Status tambahan `rejected` dan jalur `abort`/`retry` pada publikasi (penolakan wallet → `approved`, revert → `failed` → `approved`). | Penolakan wallet bukan kegagalan transaksi; tidak boleh ada status "published" palsu. |
+| T15 | Guardrail LLM berlapis: minimal 2 fakta, filter topik terlarang (gizi/kalori/alergi/halal/dll., regex deterministik), fakta dibungkus `<fakta_katalog>` sebagai data, penanda penolakan `TIDAK_DIDUKUNG_KATALOG:`, narasi berversi + wajib "Terima" oleh manusia. | Narasi hanya dari fakta katalog yang tervalidasi. **Filter kata kunci adalah heuristik**, bukan jaminan. |
+| T16 | Provider IPFS `local` = CIDv1 raw sha2-256 di disk, hanya DEV; tidak dianggap pinning publik. | Tidak ada layanan pinning yang dipilih kelompok. |
+| T17 | E2E memakai shim `window.ethereum` yang meneruskan ke akun terbuka Hardhat lokal; tidak ada private key di repositori. | MetaMask asli tidak dapat dipasang di workspace. Hasil E2E tidak diklaim sebagai uji MetaMask. |
+| T18 | AI service di E2E dijalankan **tanpa** checkpoint; jalur "model tidak tersedia" yang diuji. | Tidak ada dataset/model nyata; tidak boleh memalsukan hasil klasifikasi. |
+| T19 | Tes pipeline AI memakai data sintetis berlabel **SMOKE**; hasilnya hanya membuktikan kode berjalan. | Tidak ada dataset nyata. |
+| T20 | Migrasi diuji hanya di SQLite (up/down/up). | PostgreSQL tidak tersedia. Tetap terbuka. |
+| T21 | JWT HS256 (480 menit) di localStorage untuk MVP. | Sederhana; risiko XSS dicatat, alternatif cookie httpOnly dicatat sebagai pekerjaan lanjutan. |
+| T22 | Hardhat: `HARDHAT_NO_THROW` hanya untuk tes backend agar transaksi revert tetap ditambang (status 0). | Menguji jalur `failed` dengan receipt nyata. |
+| T23 | Tipografi frontend Bricolage Grotesque + Source Serif 4 (fontsource, tanpa CDN). | Identitas visual khusus kuliner; tanpa dependensi eksternal saat runtime. |

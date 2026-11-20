@@ -4,6 +4,13 @@ import { api } from "../api";
 import { AuthedImage, Loading, Notice, ProvenanceChain, StatusBadge } from "../components";
 import { sendMint, WalletError } from "../wallet";
 
+const ACTION = {
+  submitted: "Diajukan kreator", start_review: "Mulai ditinjau", approve: "Disetujui", request_revision: "Revisi diminta", reject: "Ditolak",
+  correct_category: "Kategori dikoreksi", publish_prepared: "Penerbitan disiapkan (IPFS)", publish_aborted: "Penerbitan dibatalkan sebelum transaksi",
+  publish_retry: "Dicoba ulang", tx_confirmed: "Transaksi terkonfirmasi", tx_reverted: "Transaksi gagal (revert)", tx_pending: "Transaksi menunggu konfirmasi",
+  tx_failed: "Transaksi tidak cocok/gagal", tx_wrong_network: "Jaringan salah",
+};
+
 export default function CuratorReview() {
   const { id } = useParams();
   const [d, setD] = useState(null);
@@ -141,7 +148,7 @@ export default function CuratorReview() {
                 <Notice kind="error">Penerbitan gagal dan tidak ada token yang diterbitkan: {d.transactions[d.transactions.length - 1]?.error || "transaksi tidak berhasil"}.</Notice>
                 <button className="btn" onClick={() => act("retry", "publish/retry")}>Kembalikan ke Disetujui untuk coba lagi</button></>)}
               {d.status === "published" && d.asset && <><Notice kind="ok">Token #{d.asset.token_id} diterbitkan dan terkonfirmasi.</Notice><Link className="btn" to={`/verifikasi/${d.work_id}`}>Buka halaman verifikasi</Link></>}
-              {pub && <Notice kind={pub.phase === "aborted" ? "warn" : pub.phase === "failed" ? "error" : pub.phase === "published" ? "ok" : ""} data-testid="publish-msg">{pub.message}</Notice>}
+              {pub && d.status !== "published" && <Notice kind={pub.phase === "aborted" ? "warn" : pub.phase === "failed" ? "error" : pub.phase === "published" ? "ok" : ""} data-testid="publish-msg">{pub.message}</Notice>}
               {d.status === "publishing" && !pub && <Notice>Penerbitan sedang berlangsung. <button className="btn ghost sm" onClick={watch}>Periksa status</button></Notice>}
               {d.transactions.length > 0 && (
                 <details><summary>Riwayat transaksi</summary>
@@ -150,7 +157,7 @@ export default function CuratorReview() {
 
           {d.reviews.length > 0 && (
             <section className="panel"><h2>Riwayat kurasi</h2>
-              <ul className="plain">{[...d.reviews].reverse().map((r) => <li key={r.id} className="small"><strong>{r.action}</strong> oleh {r.reviewer}{r.note && <>: {r.note}</>}</li>)}</ul></section>)}
+              <ul className="plain">{[...d.reviews].reverse().map((r) => <li key={r.id} className="small"><strong>{ACTION[r.action] || r.action}</strong> oleh {r.reviewer}{r.note && <>: {r.note}</>}</li>)}</ul></section>)}
         </div>
       </div>
     </div>
