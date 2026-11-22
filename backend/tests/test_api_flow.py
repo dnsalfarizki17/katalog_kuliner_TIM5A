@@ -154,16 +154,16 @@ def test_ai_unavailable_is_handled_and_prediction_correction_logged(client, monk
 
     def fake(image_bytes, filename="x"):
         return {"mode": "mock", "preprocess_ms": 1.0,
-                "cnn": {"label": "kategori-2", "confidence": 0.61, "probabilities": {"kategori-1": 0.2, "kategori-2": 0.61, "kategori-3": 0.19}, "inference_ms": 2.0, "model_version": "MOCK"},
-                "svm": {"label": "kategori-1", "confidence": 0.5, "probabilities": {}, "inference_ms": 1.0, "model_version": "MOCK"}}
+                "cnn": {"label": "ayam-cincane", "confidence": 0.61, "probabilities": {"nasi-kuning-samarinda": 0.2, "ayam-cincane": 0.61, "amplang-samarinda": 0.19}, "inference_ms": 2.0, "model_version": "MOCK"},
+                "svm": {"label": "nasi-kuning-samarinda", "confidence": 0.5, "probabilities": {}, "inference_ms": 1.0, "model_version": "MOCK"}}
 
     monkeypatch.setattr(ai_client, "classify", fake)
     preds = client.post(f"/api/dishes/{did}/classify", headers=auth(ctok)).json()["predictions"]
     assert {p["model_kind"] for p in preds} == {"cnn", "svm"} and all(p["service_mode"] == "mock" for p in preds)
     # skenario 4: prediksi dikoreksi manusia -> kategori berubah, koreksi tercatat
-    assert client.post(f"/api/dishes/{did}/category", headers=auth(ctok), json={"category_slug": "kategori-3"}).status_code == 200
+    assert client.post(f"/api/dishes/{did}/category", headers=auth(ctok), json={"category_slug": "amplang-samarinda"}).status_code == 200
     d = client.get(f"/api/me/dishes/{did}", headers=auth(ctok)).json()
-    assert d["category"]["slug"] == "kategori-3"
+    assert d["category"]["slug"] == "amplang-samarinda"
     assert all(p["corrected_category_id"] for p in d["predictions"])
     assert any(r["action"] == "correct_category" for r in d["reviews"])
     assert client.post(f"/api/dishes/{did}/category", headers=auth(ctok), json={"category_slug": "tidak-ada"}).status_code == 422

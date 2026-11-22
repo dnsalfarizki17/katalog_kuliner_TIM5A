@@ -24,10 +24,11 @@ RPC = "http://127.0.0.1:8545"
 
 @pytest.fixture(scope="module")
 def node():
-    if not shutil.which("npx") or not (BC / "node_modules").exists():
+    npx_bin = shutil.which("npx.cmd") if os.name == "nt" else shutil.which("npx")
+    if not npx_bin or not (BC / "node_modules").exists():
         pytest.skip("npx/hardhat tidak tersedia")
     env = {**os.environ, "HARDHAT_NO_THROW": "1"}
-    proc = subprocess.Popen(["npx", "hardhat", "node", "--hostname", "127.0.0.1", "--port", "8545"], cwd=BC, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen([npx_bin, "hardhat", "node", "--hostname", "127.0.0.1", "--port", "8545"], cwd=BC, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     w3 = Web3(Web3.HTTPProvider(RPC))
     for _ in range(90):
         try:
@@ -39,7 +40,7 @@ def node():
     else:
         proc.kill()
         pytest.skip("node Hardhat tidak dapat dijalankan")
-    dep = subprocess.run(["npx", "hardhat", "run", "scripts/deploy.js", "--network", "localhost"], cwd=BC, env=env, capture_output=True, text=True, timeout=180)
+    dep = subprocess.run([npx_bin, "hardhat", "run", "scripts/deploy.js", "--network", "localhost"], cwd=BC, env=env, capture_output=True, text=True, timeout=180)
     assert dep.returncode == 0, dep.stdout + dep.stderr
     info = json.loads((BC / "deployments" / "localhost-31337.json").read_text())
     s = get_settings()

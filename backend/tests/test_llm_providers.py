@@ -1,6 +1,7 @@
 """Uji adapter LLM (Anthropic, OpenAI-compatible) terhadap server TIRUAN lokal + struktur 10 skenario + mekanisme runner.
 BUKAN uji ke LLM sungguhan: tidak ada kualitas jawaban yang dinilai di sini."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -110,7 +111,7 @@ def test_ten_scenarios_cover_required_categories():
 def test_runner_refuses_without_provider_and_dry_run_is_labelled(monkeypatch):
     res_dir = ROOT / "AI" / "evaluation" / "results"
     before = set(res_dir.glob("llm-*"))
-    env = {"PATH": "/usr/bin:/bin", "LLM_PROVIDER": "none", "HOME": "/tmp"}
+    env = {**os.environ, "LLM_PROVIDER": "none"}
     r = subprocess.run([sys.executable, str(ROOT / "AI" / "scripts" / "run_llm_scenarios.py")], capture_output=True, text=True, env=env, cwd=ROOT)
     assert r.returncode != 0 and "belum dikonfigurasi" in (r.stdout + r.stderr) and set(res_dir.glob("llm-*")) == before  # tidak ada hasil palsu
     r = subprocess.run([sys.executable, str(ROOT / "AI" / "scripts" / "run_llm_scenarios.py"), "--dry-run"], capture_output=True, text=True, env=env, cwd=ROOT)

@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-11-22T12:45:19+00:00",
+  "status": "empty_dataset",
+  "message": "Dataset masih kosong (menunggu pengumpulan foto kuliner nyata oleh kelompok).",
+  "total_photos": 0,
+  "classes": [
+    "nasi-kuning-samarinda",
+    "ayam-cincane",
+    "amplang-samarinda"
+  ],
+  "per_class": {
+    "nasi-kuning-samarinda": 0,
+    "ayam-cincane": 0,
+    "amplang-samarinda": 0
+  },
+  "sources": [],
+  "n_groups": 0,
+  "n_sessions": 0,
+  "exact_duplicates": 0,
+  "near_duplicates": 0,
+  "corrupt_files": 0,
+  "invalid_labels": 0,
+  "missing_permissions": 0,
+  "splits": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+  },
+  "data_leakage_detected": false,
+  "audit_ok": false,
+  "audit_errors": [
+    "manifest kosong (hanya header); isi sesuai MANIFEST_SPEC.md"
+  ],
+  "audit_warnings": []
+}

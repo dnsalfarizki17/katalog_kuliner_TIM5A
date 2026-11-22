@@ -10,7 +10,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-CLASS_STYLE = {"kategori-1": (210, 90, 60), "kategori-2": (70, 170, 90), "kategori-3": (70, 100, 200)}
+CLASS_STYLE = {
+    "nasi-kuning-samarinda": (210, 90, 60),
+    "ayam-cincane": (70, 170, 90),
+    "amplang-samarinda": (70, 100, 200),
+}
 
 
 def make_dataset(root: Path, groups_per_class=10, per_group=3, seed=0):

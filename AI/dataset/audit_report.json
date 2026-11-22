@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-11-22T12:43:48+00:00",
+  "classes": [
+    "nasi-kuning-samarinda",
+    "ayam-cincane",
+    "amplang-samarinda"
+  ],
+  "manifest_only": false,
+  "errors": [
+    "manifest kosong (hanya header); isi sesuai MANIFEST_SPEC.md"
+  ],
+  "warnings": [],
+  "n_rows": 0,
+  "ok": false
+}

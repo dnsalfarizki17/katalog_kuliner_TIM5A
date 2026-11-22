@@ -1,0 +1,17 @@
+﻿[FAIL] Node.js tidak ditemukan di PATH
+[FAIL] npm tidak ditemukan di PATH
+[FAIL] Python (C:\Users\MSI-GAMING\AppData\Local\Microsoft\WindowsApps\python.exe) gagal dijalankan: Program 'python.exe' failed to run: The file cannot be accessed by the systemAt D:\man\PROJECT_SOURCE_CODE\katalog-kuliner\scripts\verify_local.ps1:46 char:18
++         $pyVer = & $pyExe.Name --version 2>&1
++                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~.
+[WARN] Git tidak ditemukan di PATH — riwayat commit tidak dapat diverifikasi
+[WARN] blockchain/node_modules: BELUM ada — jalankan: cd blockchain; npm ci
+[WARN] frontend/node_modules: BELUM ada — jalankan: cd frontend; npm ci
+[WARN] .venv: BELUM ada — jalankan: python -m venv .venv; .venv\Scripts\Activate.ps1; pip install -r backend\requirements.txt -r AI\requirements.txt
+[WARN] blockchain/node_modules belum ada — skip Smart Contract test
+[WARN] blockchain/node_modules belum ada — skip preflight
+[WARN] .venv/Scripts/python.exe belum ada — skip Backend test
+[WARN] .venv belum ada — skip AI test
+[WARN] frontend/node_modules belum ada — skip Frontend build
+[OK]  .env tidak ada di root (aman)
+[OK]  .gitignore mencakup .env
+[OK]  Tidak ada pola credential yang ditemukan di source code

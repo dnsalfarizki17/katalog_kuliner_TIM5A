@@ -119,7 +119,7 @@ def test_checkpoint_reload_and_evaluation_outputs(trained):
     import torch
 
     model, meta = cnnlib.load_checkpoint(ds / "models" / "cnn.pt")
-    assert meta["classes"] == ["kategori-1", "kategori-2", "kategori-3"] and meta["selection_criterion"].startswith("macro-F1 validasi")
+    assert meta["classes"] == ["nasi-kuning-samarinda", "ayam-cincane", "amplang-samarinda"] and meta["selection_criterion"].startswith("macro-F1 validasi")
     out = model(torch.from_numpy(normalize(np.zeros((224, 224, 3), np.uint8), meta["mean"], meta["std"])).unsqueeze(0))
     assert out.shape == (1, 3)
     run("evaluate.py", ds, "--cnn", f"cnn={ds / 'models' / 'cnn.pt'}", "--svm", str(ds / "models" / "svm.joblib"), "--run-id", "smoke", "--label", "SMOKE TEST - data sintetis, BUKAN hasil evaluasi proyek")
@@ -146,7 +146,7 @@ def test_evaluate_refuses_small_test_set(tmp_path):
     make_dataset(tmp_path, groups_per_class=10, per_group=3)
     run("make_splits.py", tmp_path, "--min-test-per-class", "10")
     df = pd.read_csv(tmp_path / "splits.csv")
-    drop = df[(df.split == "test") & (df.label == "kategori-1")].index[:5]
+    drop = df[(df.split == "test") & (df.label == "nasi-kuning-samarinda")].index[:5]
     df.drop(drop).to_csv(tmp_path / "splits.csv", index=False)  # test kelas-1 < 10
     r = run("evaluate.py", tmp_path, "--svm", str(tmp_path / "none.joblib"), check=False)
     assert r.returncode != 0 and "Test set tidak memenuhi syarat" in r.stdout + r.stderr
@@ -177,7 +177,7 @@ def test_service_503_without_models_then_real_inference(trained, tmp_path):
         assert r.status_code == 503 and "belum tersedia" in r.json()["detail"]
     with service_client(ds / "models", cats) as c:
         assert c.get("/health").json()["status"] == "ok"
-        img = next((ds / "raw" / "kategori-1").iterdir()).read_bytes()
+        img = next((ds / "raw" / "nasi-kuning-samarinda").iterdir()).read_bytes()
         r = c.post("/classify", files={"file": ("a.jpg", img, "image/jpeg")}).json()
         assert r["mode"] == "real"
         for k in ("cnn", "svm"):

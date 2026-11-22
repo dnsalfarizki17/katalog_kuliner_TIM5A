@@ -18,11 +18,11 @@ Sumber spesifikasi: `Proposal_Kelompok_7_Katalog_Pengetahuan_Kuliner_Revisi_Form
 | T10 | Gambar upload di-decode ulang dan disimpan **tanpa EXIF/GPS**. | Gambar dapat berakhir di IPFS publik; data lokasi bersifat sensitif. |
 | T11 | Penyedia IPFS dapat dikonfigurasi: `local` (DEV), `kubo`, `pinata`. | Proposal belum menetapkan layanan pinning. `local` **bukan** pinning publik dan diberi label DEV. |
 | T12 | Penyedia LLM dapat dikonfigurasi: `none`, `anthropic`, `openai_compatible`. Tanpa API key → pesan konfigurasi jelas. | Proposal belum menetapkan penyedia. |
-| T13 | Kategori dibaca dari `config/categories.json`, ditandai **sementara**. | Proposal: tiga kategori belum ditetapkan; tidak boleh mengarang. |
+| T13 | Kategori dibaca dari `config/categories.json`, sebelumnya berstatus sementara, kini telah difinalisasi per T25. | Proposal: tiga kategori harus bersumber dari satu konfigurasi terpadu. |
 
 ## B. Keputusan terbuka (perlu keputusan kelompok — TIDAK dikarang)
 
-1. **Tiga kategori hidangan** dan nama kelasnya (`config/categories.json`).
+1. ~~**Tiga kategori hidangan** dan nama kelasnya~~ → **SELESAI**: Disetujui pengguna proyek pada 22 November 2026: Class 0: Nasi Kuning Samarinda, Class 1: Ayam Cincane, Class 2: Amplang Samarinda (status `provisional: false`).
 2. **Dataset**: sumber foto, izin penggunaan, jumlah, siapa kontributornya. Belum ada foto asli sama sekali di repositori.
 3. **Arsitektur CNN** final (opsi tersedia: `small_cnn`, `resnet18`, `mobilenet_v3_small`) dan **bobot pralatih** — unduhan bobot ImageNet tidak dapat dilakukan dari workspace ini; harus disediakan lewat `--weights-path` atau dilatih di mesin dengan internet, dengan asal/versi/lisensi dicatat.
 4. **Penyedia & model LLM** serta API key (proposal: perlu disahkan kelompok).
@@ -45,3 +45,5 @@ Sumber spesifikasi: `Proposal_Kelompok_7_Katalog_Pengetahuan_Kuliner_Revisi_Form
 | T21 | JWT HS256 (480 menit) di localStorage untuk MVP. | Sederhana; risiko XSS dicatat, alternatif cookie httpOnly dicatat sebagai pekerjaan lanjutan. |
 | T22 | Hardhat: `HARDHAT_NO_THROW` hanya untuk tes backend agar transaksi revert tetap ditambang (status 0). | Menguji jalur `failed` dengan receipt nyata. |
 | T23 | Tipografi frontend Bricolage Grotesque + Source Serif 4 (fontsource, tanpa CDN). | Identitas visual khusus kuliner; tanpa dependensi eksternal saat runtime. |
+| T24 | Defensive exception handling pada `scripts/verify_local.ps1` untuk mendeteksi runtime WindowsApps stub/alias tanpa menghentikan seluruh script verifikasi. | Di Windows 10/11, alias Store yang tidak aktif/rusak melempar terminating error `NativeCommandFailed` saat dipanggil dengan `$ErrorActionPreference = "Stop"`. Try/catch memastikan script dapat terus menyelesaikan pemeriksaan keamanan dan mencatat log dengan lengkap. |
+| T25 | Tiga kategori kuliner lokal resmi disetujui pengguna proyek pada 22 November 2026: Class 0: Nasi Kuning Samarinda (`nasi-kuning-samarinda`), Class 1: Ayam Cincane (`ayam-cincane`), Class 2: Amplang Samarinda (`amplang-samarinda`). Field `provisional` diatur ke `false`. | Rekomendasi di `docs/REKOMENDASI_KATEGORI_KULINER.md` disetujui pengguna proyek sebagai perwakilan untuk mengunci label mapping AI, skema database, dan UI. Catatan: Pengesahan formal oleh seluruh anggota kelompok tetap dicatat secara akademik saat evaluasi tim. |

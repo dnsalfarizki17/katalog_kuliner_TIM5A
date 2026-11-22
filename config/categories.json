@@ -1,9 +1,24 @@
 {
-  "_comment": "KONFIGURASI SEMENTARA. Proposal belum menetapkan tiga kategori hidangan (masih [Kategori 1..3]). Ganti 'name' dan 'description' setelah keputusan kelompok; 'slug' dipakai sebagai label kelas AI sehingga jika slug diganti, dataset dan model harus dilatih ulang. Urutan array = urutan indeks kelas model.",
-  "provisional": true,
+  "_comment": "Konfigurasi resmi 3 kategori hidangan lokal proyek P7 Kelompok 7. Urutan array dan ID kelas menentukan urutan kelas model CNN/SVM (Class 0, 1, 2).",
+  "provisional": false,
   "categories": [
-    { "slug": "kategori-1", "name": "Kategori 1 (sementara)", "description": "Menunggu keputusan kelompok." },
-    { "slug": "kategori-2", "name": "Kategori 2 (sementara)", "description": "Menunggu keputusan kelompok." },
-    { "slug": "kategori-3", "name": "Kategori 3 (sementara)", "description": "Menunggu keputusan kelompok." }
+    {
+      "id": 0,
+      "slug": "nasi-kuning-samarinda",
+      "name": "Nasi Kuning Samarinda",
+      "description": "Nasi kuning khas Samarinda dimasak dengan bumbu kunyit dan santan, disajikan bersama lauk bumbu habang (merah)."
+    },
+    {
+      "id": 1,
+      "slug": "ayam-cincane",
+      "name": "Ayam Cincane",
+      "description": "Olahan ayam bakar kampung berlumur bumbu merah cincane khas Kutai/Samarinda bercita rasa gurih pedas manis."
+    },
+    {
+      "id": 2,
+      "slug": "amplang-samarinda",
+      "name": "Amplang Samarinda",
+      "description": "Kerupuk renyah khas Samarinda berbahan dasar ikan (tenggiri atau belida) dan tepung tapioka, berbentuk kuku macan atau lonjong."
+    }
   ]
 }

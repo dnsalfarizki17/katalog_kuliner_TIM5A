@@ -10,12 +10,17 @@ from .models import Category, License
 
 def sync_reference_data(db: Session) -> None:
     prov = categories_provisional()
+    valid_slugs = set()
     for i, c in enumerate(load_categories()):
+        valid_slugs.add(c["slug"])
         row = db.scalar(select(Category).where(Category.slug == c["slug"]))
         if not row:
             row = Category(slug=c["slug"])
             db.add(row)
         row.name, row.description, row.is_provisional, row.sort_order = c["name"], c.get("description"), prov, i
+    stale_cats = db.scalars(select(Category).where(~Category.slug.in_(valid_slugs))).all()
+    for stale in stale_cats:
+        db.delete(stale)
     for l in load_licenses():
         row = db.scalar(select(License).where(License.code == l["code"]))
         if not row:

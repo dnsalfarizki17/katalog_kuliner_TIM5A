@@ -67,7 +67,7 @@ def dish_payload(**over):
     p = {
         "name": "Hidangan Uji",
         "origin_region": "Daerah Uji",
-        "category_slug": "kategori-1",
+        "category_slug": "nasi-kuning-samarinda",
         "story": "Cerita uji yang ditulis manusia.",
         "license_code": "CC-BY-4.0",
         "contributor_name": "Kontributor Uji",

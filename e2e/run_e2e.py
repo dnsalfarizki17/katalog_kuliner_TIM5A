@@ -21,7 +21,9 @@ from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PY = str(ROOT / ".venv" / "bin" / "python")
+PY = sys.executable
+NPX = shutil.which("npx.cmd") if os.name == "nt" else (shutil.which("npx") or "npx")
+ALEMBIC = str(ROOT / ".venv" / "Scripts" / "alembic.exe") if os.name == "nt" else str(ROOT / ".venv" / "bin" / "alembic")
 TMP = Path(tempfile.mkdtemp(prefix="katalog-e2e-"))
 SHOTS = ROOT / "e2e" / "screenshots"
 SHOTS.mkdir(exist_ok=True)
@@ -31,7 +33,8 @@ results = []
 
 
 def start(cmd, cwd, env=None, name=""):
-    p = subprocess.Popen(cmd, cwd=cwd, env={**os.environ, **(env or {})}, stdout=open(TMP / f"{name}.log", "w"), stderr=subprocess.STDOUT, preexec_fn=os.setsid)
+    kwargs = {"preexec_fn": os.setsid} if os.name != "nt" else {}
+    p = subprocess.Popen(cmd, cwd=cwd, env={**os.environ, **(env or {})}, stdout=open(TMP / f"{name}.log", "w"), stderr=subprocess.STDOUT, **kwargs)
     procs.append(p)
     return p
 
@@ -89,9 +92,15 @@ def main():
     finally:
         for p in procs:
             try:
-                os.killpg(os.getpgid(p.pid), signal.SIGTERM)
+                if os.name != "nt":
+                    os.killpg(os.getpgid(p.pid), signal.SIGTERM)
+                else:
+                    p.terminate()
             except Exception:
-                pass
+                try:
+                    p.kill()
+                except Exception:
+                    pass
     failed = [r for r in results if not r[1]]
     print(f"\nE2E: {len(results) - len(failed)}/{len(results)} pemeriksaan lulus. Log & DB sementara: {TMP}")
     (ROOT / "e2e" / "last_result.json").write_text(json.dumps([{"name": n, "passed": ok, "detail": d} for n, ok, d in results], indent=2, ensure_ascii=False))
@@ -100,7 +109,7 @@ def main():
 
 def run():
     bc = ROOT / "blockchain"
-    start(["npx", "hardhat", "node", "--hostname", "127.0.0.1", "--port", "8545"], bc, name="hardhat")
+    start([NPX, "hardhat", "node", "--hostname", "127.0.0.1", "--port", "8545"], bc, name="hardhat")
     wait_http("http://127.0.0.1:8545") if False else None
     for _ in range(90):
         try:
@@ -108,7 +117,7 @@ def run():
             break
         except Exception:
             time.sleep(1)
-    dep = subprocess.run(["npx", "hardhat", "run", "scripts/deploy.js", "--network", "localhost"], cwd=bc, capture_output=True, text=True, timeout=180)
+    dep = subprocess.run([NPX, "hardhat", "run", "scripts/deploy.js", "--network", "localhost"], cwd=bc, capture_output=True, text=True, timeout=180)
     assert dep.returncode == 0, dep.stdout + dep.stderr
     info = json.loads((bc / "deployments" / "localhost-31337.json").read_text())
     accounts = rpc("eth_accounts", [])
@@ -117,12 +126,12 @@ def run():
     env = {"DATABASE_URL": f"sqlite:///{TMP / 'e2e.db'}", "STORAGE_DIR": str(TMP / "storage"), "JWT_SECRET": "e2e-secret-0123456789-0123456789", "CONTRACT_ADDRESS": info["address"],
            "CHAIN_ID": "31337", "CHAIN_RPC_URL": "http://127.0.0.1:8545", "IPFS_PROVIDER": "local", "LLM_PROVIDER": "none", "AI_SERVICE_URL": "http://127.0.0.1:8100", "APP_ENV": "development"}
     be = ROOT / "backend"
-    subprocess.run([str(ROOT / ".venv/bin/alembic"), "upgrade", "head"], cwd=be, env={**os.environ, **env}, check=True, capture_output=True)
+    subprocess.run([ALEMBIC, "upgrade", "head"], cwd=be, env={**os.environ, **env}, check=True, capture_output=True)
     subprocess.run([PY, "-m", "app.cli", "seed-demo"], cwd=be, env={**os.environ, **env}, check=True, capture_output=True)
     subprocess.run([PY, "-m", "app.cli", "create-curator", "--email", "kurator@e2e.id", "--name", "Kurator E2E", "--password", "kata-sandi-e2e-1"], cwd=be, env={**os.environ, **env}, check=True, capture_output=True)
     start([PY, "-m", "uvicorn", "app.main:app", "--port", "8000"], be, env, "backend")
     start([PY, "-m", "uvicorn", "service.app:app", "--port", "8100", "--app-dir", str(ROOT / "AI")], ROOT / "AI", {"AI_MODELS_DIR": str(TMP / "no-models")}, "ai")
-    start(["npx", "vite", "preview", "--port", "5173", "--host", "127.0.0.1"], ROOT / "frontend", name="vite")
+    start([NPX, "vite", "preview", "--port", "5173", "--host", "127.0.0.1"], ROOT / "frontend", name="vite")
     wait_http("http://127.0.0.1:8000/api/health")
     wait_http("http://127.0.0.1:8100/health")
     wait_http(BASE)
@@ -158,7 +167,7 @@ def run():
         page.goto(f"{BASE}/galeri")
         page.wait_for_selector("[data-testid=dish-card]")
         n_all = page.locator("[data-testid=dish-card]").count()
-        page.get_by_role("button", name="Kategori 1 (sementara)").click()
+        page.get_by_role("button", name="Nasi Kuning Samarinda").click()
         page.wait_for_timeout(700)
         n_cat = page.locator("[data-testid=dish-card]").count()
         check("Filter kategori mengurangi hasil", 0 < n_cat < n_all, f"{n_cat}/{n_all}")
@@ -205,7 +214,7 @@ def run():
         page.goto(f"{BASE}/kreator/karya/baru")
         page.get_by_label("Nama hidangan").fill("Hidangan Uji E2E")
         page.get_by_label("Asal daerah").fill("Daerah Uji")
-        page.get_by_label("Kategori").select_option("kategori-2")
+        page.get_by_label("Kategori").select_option("ayam-cincane")
         page.get_by_label("Cerita kuliner").fill("Cerita uji yang ditulis oleh kreator.")
         page.get_by_label("Rujukan sumber 1").fill("Wawancara uji dengan narasumber")
         page.get_by_label("Fakta 1").fill("Fakta uji pertama.")
@@ -310,7 +319,7 @@ def run():
         # siapkan dua karya approved lewat API (alur API sudah teruji di tes backend)
         def approved_via_api(name):
             h = {"Authorization": f"Bearer {httpx.post(f'{BASE}/api/auth/login', json={'email': 'kreator@e2e.id', 'password': 'kata-sandi-e2e-1'}).json()['access_token']}"}
-            base_body = {"name": name, "origin_region": "Daerah Uji", "category_slug": "kategori-1", "story": "Cerita.", "license_code": "CC-BY-4.0", "contributor_name": "K", "public_consent": True,
+            base_body = {"name": name, "origin_region": "Daerah Uji", "category_slug": "nasi-kuning-samarinda", "story": "Cerita.", "license_code": "CC-BY-4.0", "contributor_name": "K", "public_consent": True,
                          "sources": [{"citation": "Sumber uji"}], "facts": [{"kind": "bahan", "text": "Fakta A", "source_index": 0}, {"kind": "bahan", "text": "Fakta B", "source_index": 0}]}
             did = httpx.post(f"{BASE}/api/dishes", json=base_body, headers=h).json()["id"]
             im = TMP / f"{name}.jpg"

@@ -11,8 +11,8 @@
 Tes pipeline memakai data SINTETIS berlabel SMOKE (bentuk dan warna acak). Angka dari data itu hanya membuktikan kode berjalan dan **tidak dilaporkan sebagai hasil**.
 
 ## Prasyarat yang harus dipenuhi kelompok
-1. Menetapkan tiga kategori di `config/categories.json` (`slug` = label kelas; urutan = indeks kelas).
-2. Mengumpulkan foto berizin: `AI/dataset/raw/<slug>/*.jpg` + `AI/dataset/manifest.csv` dengan kolom `filepath,label,group_id,source,license,contributor,notes`. `group_id` = objek/sesi/sumber yang sama (satu hidangan yang difoto berkali-kali = satu grup). Disarankan minimal ±15 grup per kelas agar test ≥10 sampel/kelas tanpa kebocoran.
+1. ~~Menetapkan tiga kategori di `config/categories.json`~~ → **SELESAI (22 Nov 2026)**: Tiga kategori resmi telah dikunci (Class 0: `nasi-kuning-samarinda`, Class 1: `ayam-cincane`, Class 2: `amplang-samarinda`) dengan `provisional: false`.
+2. Mengumpulkan foto berizin: `AI/dataset/raw/<slug>/*.jpg` + `AI/dataset/manifest.csv` dengan kolom `filepath,label,group_id,source,license,contributor,notes`. `group_id` = objek/sesi/sumber yang sama (satu hidangan yang difoto berkali-kali = satu grup). Disarankan minimal ±15 grup per kelas agar test ≥10 sampel/kelas tanpa kebocoran. Detail panduan ada di `AI/dataset/README.md`.
 3. Bobot pralatih (opsional, untuk frozen/fine-tune): unduh sendiri di mesin berinternet (lingkungan pengembangan ini memblokir pytorch.org/huggingface), catat sumber/versi/lisensi dengan `--weights-source`.
 
 ## Alur perintah (dari root repositori, `.venv` aktif)

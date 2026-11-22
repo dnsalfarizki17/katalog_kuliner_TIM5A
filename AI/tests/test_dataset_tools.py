@@ -29,7 +29,7 @@ def test_unknown_license_unsafe_path_and_folder_mismatch(tmp_path):
     m = small(tmp_path)
     m.loc[0, "license"] = "LISENSI-KARANGAN"
     m.loc[1, "filepath"] = "../luar/x.jpg"
-    m.loc[2, "label"] = "kategori-2" if m.loc[2, "label"] != "kategori-2" else "kategori-3"  # folder != label
+    m.loc[2, "label"] = "ayam-cincane" if m.loc[2, "label"] != "ayam-cincane" else "amplang-samarinda"  # folder != label
     m.to_csv(tmp_path / "manifest.csv", index=False)
     code, rep, text = audit_errors(tmp_path)
     assert code == 1
@@ -60,7 +60,7 @@ def test_manifest_only_mode_needs_no_photos(tmp_path):
 
 def test_header_only_manifest_is_rejected_and_init_creates_structure(tmp_path):
     r = run("init_dataset.py", tmp_path)
-    assert (tmp_path / "raw" / "kategori-1").is_dir() and (tmp_path / "manifest.csv").read_text().startswith("filepath,label,group_id")
+    assert (tmp_path / "raw" / "nasi-kuning-samarinda").is_dir() and (tmp_path / "manifest.csv").read_text().startswith("filepath,label,group_id")
     code, rep, text = audit_errors(tmp_path)
     assert code == 1 and "manifest kosong" in text
     (tmp_path / "manifest.csv").write_text("filepath,label,group_id,source,license\nx,y,z,s,CC0-1.0\n")
