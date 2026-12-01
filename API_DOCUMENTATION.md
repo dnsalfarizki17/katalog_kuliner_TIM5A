@@ -7,7 +7,7 @@ Basis: `/api`. Dokumentasi interaktif otomatis: `GET /docs` (OpenAPI) pada backe
 | `POST /auth/register` | publik | daftar sebagai `creator`/`visitor` |
 | `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` | publik / login | sesi |
 | `POST /auth/wallet/challenge` · `POST /auth/wallet/verify` | kreator, kurator | buktikan alamat wallet lewat tanda tangan EIP-191 (nonce sekali pakai) |
-| `GET /categories` · `GET /licenses` | publik | daftar pilihan (kategori ditandai sementara) |
+| `GET /categories` · `GET /licenses` | publik | daftar pilihan (tiga kategori final; lihat penanda `provisional`) |
 | `GET /gallery` (`q`, `category`, `page`, `page_size`) | publik | galeri: hanya `approved/publishing/published` |
 | `GET /gallery/{work_id}` | publik* | detail; draf/gagal hanya untuk pemilik/kurator |
 | `GET /images/{id}` | sesuai visibilitas karya | berkas foto |
@@ -25,7 +25,8 @@ Basis: `/api`. Dokumentasi interaktif otomatis: `GET /docs` (OpenAPI) pada backe
 | `POST /curation/dishes/{id}/publish/prepare` | kurator | pin foto+metadata ke IPFS, status `publishing`, kembalikan parameter `mint` |
 | `POST .../publish/abort` | kurator | wallet menolak/terputus/jaringan salah sebelum tx -> `approved` |
 | `POST .../publish/submit-tx {tx_hash}` | kurator | verifikasi receipt+event dari RPC -> `published` / `failed` / tetap `publishing` |
-| `GET .../publish/status` | kurator | polling; memverifikasi ulang tx pending |
+| `GET .../publish/status` | kurator | periksa status dan verifikasi ulang tx pending; respons menyertakan status tx, hash, chain ID, dan detail error |
+| `POST .../publish/recover-not-found` | kurator | pulihkan tx pending hanya pada Hardhat lokal jika hash tidak ada dan ID karya belum terbit on-chain |
 | `POST .../publish/retry` | kurator | `failed` -> `approved` |
 
 Kode status penting: 401 belum login, 403 peran salah, 404 tidak ada/tidak boleh dilihat, 409 transisi status tidak sah, 422 validasi, 502 LLM gagal, 503 layanan (AI/LLM/IPFS/RPC) tidak tersedia.

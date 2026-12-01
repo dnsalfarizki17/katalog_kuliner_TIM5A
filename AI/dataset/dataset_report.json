@@ -1,35 +1,55 @@
 {
-  "generated_at": "2026-11-22T12:45:19+00:00",
-  "status": "empty_dataset",
-  "message": "Dataset masih kosong (menunggu pengumpulan foto kuliner nyata oleh kelompok).",
-  "total_photos": 0,
+  "generated_at": "2026-11-24T11:30:23+00:00",
+  "status": "synthetic_smoke",
+  "contains_synthetic_data": true,
+  "total_photos": 90,
   "classes": [
     "nasi-kuning-samarinda",
     "ayam-cincane",
     "amplang-samarinda"
   ],
   "per_class": {
-    "nasi-kuning-samarinda": 0,
-    "ayam-cincane": 0,
-    "amplang-samarinda": 0
+    "nasi-kuning-samarinda": {
+      "train": 12,
+      "val": 6,
+      "test": 12,
+      "total": 30
+    },
+    "ayam-cincane": {
+      "train": 12,
+      "val": 6,
+      "test": 12,
+      "total": 30
+    },
+    "amplang-samarinda": {
+      "train": 12,
+      "val": 6,
+      "test": 12,
+      "total": 30
+    }
   },
-  "sources": [],
-  "n_groups": 0,
-  "n_sessions": 0,
-  "exact_duplicates": 0,
-  "near_duplicates": 0,
-  "corrupt_files": 0,
-  "invalid_labels": 0,
-  "missing_permissions": 0,
-  "splits": {
-    "train": 0,
-    "val": 0,
-    "test": 0
-  },
-  "data_leakage_detected": false,
-  "audit_ok": false,
-  "audit_errors": [
-    "manifest kosong (hanya header); isi sesuai MANIFEST_SPEC.md"
+  "sources": [
+    "SINTETIS-SMOKE"
   ],
-  "audit_warnings": []
+  "licenses": [
+    "CC0-1.0"
+  ],
+  "n_groups": {
+    "train": 12,
+    "val": 6,
+    "test": 8
+  },
+  "exact_duplicates": 0,
+  "near_duplicates": 90,
+  "corrupt_files": 0,
+  "groups_spanning_classes": [],
+  "splits_summary": {
+    "train": 36,
+    "val": 18,
+    "test": 36
+  },
+  "test_set_requirements_met": true,
+  "data_leakage_detected": false,
+  "manifest_sha256": "5dbce9de326555bc9fbef00f12e4009b194905fdd5f0b579ef24146ac828bf7f",
+  "splits_sha256": "e25bb95a0e66d38e7c74e99e589b9c1b5f15e9243ad9778f779a26ff2c60a2a3"
 }

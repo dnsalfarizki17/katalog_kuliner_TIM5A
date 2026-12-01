@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
-import { AuthedImage, Loading, Notice, StatusBadge } from "../components";
+import { AuthedImage, Loading, Notice, PredictionResult, StatusBadge } from "../components";
+import { useWallet } from "../WalletContext";
+import { ROLE_WALLETS, isExpectedRoleWallet } from "../wallet";
 
 const EMPTY = {
   name: "", origin_region: "", category_slug: "", story: "", license_code: "", permission_note: "",
@@ -41,8 +43,29 @@ export default function DishEditor() {
   const [errs, setErrs] = useState([]);
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState("");
+  const [localPreview, setLocalPreview] = useState(null); // { url, width, height, imageId, cacheBuster }
+  const [activeImageId, setActiveImageId] = useState(null);
+  const [imageVersion, setImageVersion] = useState(() => Date.now());
+  const localPreviewUrlRef = useRef(null);
+  const { address: walletAddress, isConnected: walletConnected } = useWallet();
+  const isCreatorWalletValid = walletConnected && isExpectedRoleWallet("creator", walletAddress);
   const editable = !dish || ["draft", "revision"].includes(dish.status);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
+
+  const clearLocalPreview = useCallback(() => {
+    if (localPreviewUrlRef.current) {
+      URL.revokeObjectURL(localPreviewUrlRef.current);
+      localPreviewUrlRef.current = null;
+    }
+    setLocalPreview(null);
+  }, []);
+
+  useEffect(() => () => {
+    if (localPreviewUrlRef.current) {
+      URL.revokeObjectURL(localPreviewUrlRef.current);
+      localPreviewUrlRef.current = null;
+    }
+  }, []);
 
   const load = useCallback(async (keepForm = false) => {
     const d = await api(`/api/me/dishes/${id}`);
@@ -65,20 +88,89 @@ export default function DishEditor() {
     const d = await api(`/api/dishes/${id}`, { method: "PUT", body }); setDish(d); setF(toForm(d)); setOk("Draf disimpan.");
   });
   const upload = (file) => run("upload", async () => {
-    const fd = new FormData(); fd.append("file", file);
-    await api(`/api/dishes/${id}/images`, { method: "POST", form: fd }); await load(true); setOk("Foto diunggah.");
+    const objectUrl = URL.createObjectURL(file);
+    if (localPreviewUrlRef.current) {
+      URL.revokeObjectURL(localPreviewUrlRef.current);
+    }
+    localPreviewUrlRef.current = objectUrl;
+    const cacheBuster = Date.now();
+    setLocalPreview({ url: objectUrl, width: null, height: null, imageId: null, cacheBuster });
+
+    const probe = new Image();
+    probe.onload = () => {
+      if (localPreviewUrlRef.current === objectUrl) {
+        setLocalPreview((prev) => (prev ? { ...prev, width: probe.naturalWidth, height: probe.naturalHeight } : prev));
+      }
+    };
+    probe.src = objectUrl;
+
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const uploaded = await api(`/api/dishes/${id}/images`, { method: "POST", form: fd });
+      const ts = Date.now();
+      setActiveImageId(uploaded.id);
+      setImageVersion(ts);
+      setLocalPreview((prev) => (
+        prev && localPreviewUrlRef.current === objectUrl
+          ? { ...prev, imageId: uploaded.id, width: uploaded.width, height: uploaded.height, serverUrl: `${uploaded.url}?t=${ts}`, cacheBuster: ts }
+          : prev
+      ));
+      await load(true);
+      setOk("Foto diunggah.");
+    } catch (e) {
+      if (localPreviewUrlRef.current === objectUrl) {
+        clearLocalPreview();
+      }
+      throw e;
+    }
   });
-  const delImg = (iid) => run("delimg", async () => { await api(`/api/dishes/${id}/images/${iid}`, { method: "DELETE" }); await load(true); });
-  const classify = () => run("classify", async () => { await api(`/api/dishes/${id}/classify`, { method: "POST" }); await load(true); setOk("Klasifikasi selesai. Hasil ini hanya saran."); });
+  const delImg = (iid) => run("delimg", async () => {
+    await api(`/api/dishes/${id}/images/${iid}`, { method: "DELETE" });
+    if (localPreview?.imageId === iid || activeImageId === iid || dish?.images?.find((i) => i.id === iid)?.is_primary) {
+      clearLocalPreview();
+      setActiveImageId(null);
+    }
+    setImageVersion(Date.now());
+    await load(true);
+  });
+  const classify = () => run("classify", async () => {
+    const targetImageId =
+      activeImageId ||
+      localPreview?.imageId ||
+      dish?.images?.find((i) => i.is_primary)?.id ||
+      dish?.images?.[0]?.id;
+    const classifyUrl = targetImageId
+      ? `/api/dishes/${id}/classify?image_id=${targetImageId}`
+      : `/api/dishes/${id}/classify`;
+    const res = await api(classifyUrl, { method: "POST" });
+    await load(true);
+    const pred = (res?.predictions || []).find((p) => p.model_kind === "gemini") || res?.predictions?.[0];
+    const st = pred?.status || pred?.analysis?.status;
+    if (st === "not_food" || st === "other_food" || st === "uncertain") {
+      setErr("Gambar tersebut tidak sesuai dengan kategori");
+    } else {
+      setOk("Klasifikasi selesai. Hasil ini hanya saran.");
+    }
+  });
   const correct = (slug) => run("correct", async () => { await api(`/api/dishes/${id}/category`, { method: "POST", body: { category_slug: slug } }); await load(true); set("category_slug", slug); setOk("Kategori dikoreksi dan dicatat."); });
   const submit = () => run("submit", async () => {
+    if (!walletConnected || !isExpectedRoleWallet("creator", walletAddress)) {
+      throw new Error(
+        `Pengajuan makanan hanya dapat dilakukan jika MetaMask terhubung dengan akun Kreator (${ROLE_WALLETS.creator}).`
+      );
+    }
     await api(`/api/dishes/${id}`, { method: "PUT", body: toPayload(f) });
     await api(`/api/dishes/${id}/submit`, { method: "POST" }); await load(); setOk("Karya diajukan ke kurator.");
   });
 
   if (id && !dish && !err) return <div className="wrap section"><Loading what="karya" /></div>;
   const lastPred = (k) => [...(dish?.predictions || [])].reverse().find((p) => p.model_kind === k);
-  const cnn = lastPred("cnn"), svm = lastPred("svm");
+  const gemini = lastPred("gemini"), cnn = lastPred("cnn"), svm = lastPred("svm");
+  const primaryPrediction = gemini || cnn;
+  const modelPredictions = gemini
+    ? [["Gemini Vision", gemini]]
+    : [["CNN lama", cnn], ["SVM lama", svm]].filter(([, prediction]) => prediction);
 
   return (
     <div className="wrap section">
@@ -152,32 +244,73 @@ export default function DishEditor() {
             <>
               <section className="panel" aria-labelledby="h-foto">
                 <h2 id="h-foto">Foto</h2>
-                <div className="row">{dish.images.map((im) => (
-                  <div key={im.id} style={{ width: 150 }} data-testid="photo-item">
-                    <AuthedImage className="thumb" src={im.url} alt="Foto hidangan" />
-                    <div className="small">{im.is_primary ? "Foto utama" : "Tambahan"} · {im.width}×{im.height}</div>
-                    {editable && <button className="btn ghost sm" onClick={() => delImg(im.id)}>Hapus</button>}
-                  </div>))}</div>
+                <div className="row">
+                  {(() => {
+                    const serverImages = dish.images || [];
+                    if (localPreview && !serverImages.length) {
+                      return (
+                        <div key="local-preview" style={{ width: 150 }} data-testid="photo-item">
+                          <AuthedImage className="thumb" src={localPreview.url} alt="Foto hidangan" />
+                          <div className="small">
+                            Foto utama{localPreview.width && localPreview.height ? ` · ${localPreview.width}×${localPreview.height}` : ""}
+                          </div>
+                          {editable && (
+                            <button
+                              type="button"
+                              className="btn ghost sm"
+                              onClick={() => (localPreview.imageId ? delImg(localPreview.imageId) : clearLocalPreview())}
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
+                    return serverImages
+                      .filter((im) => !(localPreview?.imageId && !im.is_primary && im.id === localPreview.imageId))
+                      .map((im) => {
+                        const useLocal = Boolean(localPreview && im.is_primary);
+                        const previewSrc = useLocal
+                          ? (localPreview.url || localPreview.serverUrl)
+                          : `${im.url}?t=${imageVersion}`;
+                        const w = useLocal && localPreview.width ? localPreview.width : im.width;
+                        const h = useLocal && localPreview.height ? localPreview.height : im.height;
+                        const deleteTargetId = useLocal && localPreview.imageId ? localPreview.imageId : im.id;
+                        return (
+                          <div key={im.id} style={{ width: 150 }} data-testid="photo-item">
+                            <AuthedImage className="thumb" src={previewSrc} alt="Foto hidangan" />
+                            <div className="small">{im.is_primary ? "Foto utama" : "Tambahan"} · {w}×{h}</div>
+                            {editable && <button type="button" className="btn ghost sm" onClick={() => delImg(deleteTargetId)}>Hapus</button>}
+                          </div>
+                        );
+                      });
+                  })()}
+                </div>
                 {editable && (
                   <div className="field" style={{ marginTop: "1rem" }}><label htmlFor="file">Unggah foto (JPEG, PNG, atau WebP, maks. 8 MB)</label>
-                    <input id="file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const x = e.target.files[0]; if (x) upload(x); e.target.value = ""; }} />
+                    <input id="file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const x = e.target.files[0]; e.target.value = ""; if (x) upload(x); }} />
                     <div className="hint">Metadata EXIF termasuk lokasi GPS dibuang otomatis karena foto dapat berakhir di IPFS publik.</div></div>)}
               </section>
 
               <section className="panel" aria-labelledby="h-ai">
                 <h2 id="h-ai">Saran kategori dari AI</h2>
-                <p className="hint">CNN adalah model utama; SVM hanya pembanding. Keduanya memberi saran dari tampilan foto, bukan kepastian, dan tidak menilai gizi, alergi, atau keamanan.</p>
+                <p className="hint">Gemini Vision menganalisis tampilan foto yang dikirim ke layanan Google. Hasil dan perkiraan kalori hanya saran visual, bukan kepastian atau penilaian gizi, alergi, maupun keamanan. Skor keyakinan bukan probabilitas terkalibrasi.</p>
                 <button className="btn" disabled={!dish.images.length || busy === "classify" || !editable} onClick={classify}>Jalankan klasifikasi</button>
-                {[["CNN", cnn], ["SVM (pembanding)", svm]].map(([n, p]) => p && (
+                {primaryPrediction && ["not_food", "other_food", "uncertain"].includes(primaryPrediction.status || primaryPrediction.analysis?.status) && (
+                  <Notice kind="warn" style={{ marginTop: ".8rem" }}>Gambar tersebut tidak sesuai dengan kategori</Notice>
+                )}
+                {modelPredictions.map(([n, p]) => (
                   <div className="pred" key={n} data-testid={`pred-${n.slice(0, 3).toLowerCase()}`}>
-                    <div><strong>{n}</strong>: {catName[p.predicted_slug] || p.predicted_slug}
+                    <div><strong>{n}</strong>
                       {p.service_mode === "mock" && <span className="badge demo" style={{ marginLeft: ".4rem" }}>MOCK</span>}
+                      {p.service_mode === "synthetic_test" && <span className="badge demo" style={{ marginLeft: ".4rem" }}>SMOKE TEST</span>}
+                      <PredictionResult prediction={p} categories={catName} />
                       <div className="bar" aria-hidden="true"><span style={{ width: `${Math.round((p.confidence || 0) * 100)}%` }} /></div></div>
                     <div>{Math.round((p.confidence || 0) * 100)}%</div>
                   </div>))}
-                {cnn && editable && (
+                {primaryPrediction && editable && (
                   <div className="row" style={{ marginTop: ".8rem" }}>
-                    <button className="btn ghost sm" onClick={() => correct(cnn.predicted_slug)}>Gunakan saran CNN</button>
+                    {primaryPrediction.predicted_slug && <button className="btn ghost sm" onClick={() => correct(primaryPrediction.predicted_slug)}>Gunakan saran {gemini ? "Gemini" : "CNN lama"}</button>}
                     <label htmlFor="corr" className="visually-hidden">Koreksi kategori</label>
                     <select id="corr" style={{ width: "auto" }} value="" onChange={(e) => e.target.value && correct(e.target.value)}><option value="">Koreksi manual…</option>{(cats?.categories || []).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select>
                   </div>)}
@@ -190,7 +323,17 @@ export default function DishEditor() {
                 <section className="panel" aria-labelledby="h-kirim">
                   <h2 id="h-kirim">Ajukan ke kurator</h2>
                   <p>Pastikan foto, kategori, cerita, sumber, lisensi, dan kontributor sudah lengkap. Kurator akan memeriksa sebelum karya diterbitkan.</p>
-                  <button className="btn kunyit" disabled={busy === "submit"} onClick={submit}>Ajukan ke kurator</button>
+                  {!isCreatorWalletValid && (
+                    <Notice kind="warn">
+                      Pengajuan makanan wajib menggunakan MetaMask akun Kreator (<span className="mono">{ROLE_WALLETS.creator}</span>).
+                      {walletConnected ? (
+                        <> Saat ini terhubung ke <span className="mono">{walletAddress}</span>.</>
+                      ) : (
+                        <> Saat ini MetaMask belum terhubung.</>
+                      )}
+                    </Notice>
+                  )}
+                  <button className="btn kunyit" disabled={busy === "submit" || !isCreatorWalletValid} onClick={submit}>Ajukan ke kurator</button>
                 </section>)}
             </>
           )}

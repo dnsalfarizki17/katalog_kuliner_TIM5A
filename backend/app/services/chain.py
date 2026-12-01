@@ -2,19 +2,25 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 from web3 import Web3
-from web3.exceptions import TransactionNotFound
+from web3.exceptions import ContractLogicError, TransactionNotFound
 from web3.logs import DISCARD
 
 from ..config import REPO_ROOT, get_settings
 
 ABI_PATH = REPO_ROOT / "blockchain" / "abi" / "KatalogKuliner.json"
+logger = logging.getLogger(__name__)
 
 
 class ChainUnavailable(RuntimeError):
+    pass
+
+
+class TokenNotFoundOnChain(ChainUnavailable):
     pass
 
 
@@ -26,6 +32,16 @@ def _abi() -> list:
 
 def _contract_address() -> str:
     s = get_settings()
+    # Pada mode development / lokal (chain 31337), baca berkas deployment terkini
+    # agar selalu sinkron dengan node Hardhat yang sedang berjalan
+    dep_file = REPO_ROOT / "blockchain" / "deployments" / f"localhost-{s.chain_id}.json"
+    if dep_file.exists():
+        try:
+            data = json.loads(dep_file.read_text(encoding="utf-8"))
+            if data.get("address"):
+                return Web3.to_checksum_address(data["address"])
+        except Exception:
+            pass
     if s.contract_address:
         return Web3.to_checksum_address(s.contract_address)
     # fallback: berkas deployment untuk chain ini
@@ -92,7 +108,7 @@ def verify_mint(tx_hash: str, work_id: str, creator: str, token_uri: str) -> Min
     except TransactionNotFound:
         return MintVerification("not_found", "Transaksi tidak ditemukan pada jaringan ini.")
     c = contract(web)
-    if tx["to"] is None or Web3.to_checksum_address(tx["to"]) != c.address:
+    if tx["to"] is None or Web3.to_checksum_address(tx["to"]).lower() != c.address.lower():
         return MintVerification("mismatch", "Transaksi tidak ditujukan ke kontrak katalog.")
     try:
         rc = web.eth.get_transaction_receipt(tx_hash)
@@ -114,7 +130,7 @@ def verify_mint(tx_hash: str, work_id: str, creator: str, token_uri: str) -> Min
     if not events:
         return MintVerification("mismatch", "Event WorkMinted tidak ditemukan pada receipt.", receipt=receipt_view, **base)
     ev = events[0]["args"]
-    if ev["workId"] != work_id or Web3.to_checksum_address(ev["creator"]) != Web3.to_checksum_address(creator) or ev["tokenURI"] != token_uri:
+    if ev["workId"] != work_id or Web3.to_checksum_address(ev["creator"]).lower() != Web3.to_checksum_address(creator).lower() or ev["tokenURI"] != token_uri:
         return MintVerification("mismatch", "Event tidak cocok dengan ID karya/kreator/URI yang disiapkan.", receipt=receipt_view, **base)
     return MintVerification(
         "confirmed",
@@ -128,8 +144,175 @@ def verify_mint(tx_hash: str, work_id: str, creator: str, token_uri: str) -> Min
     )
 
 
-def read_token(token_id: int) -> dict:
-    """Baca data on-chain terkini (pemilik saat ini, URI)."""
-    c = contract()
-    work_id, creator, owner, uri = c.functions.getWork(token_id).call()
+def is_work_issued(work_id: str) -> bool:
+    """Periksa langsung apakah ID karya sudah pernah diterbitkan pada kontrak aktif."""
+    s = get_settings()
+    web = w3()
+    if web.eth.chain_id != s.chain_id:
+        raise ChainUnavailable(f"RPC berada di chainId {web.eth.chain_id}, diharapkan {s.chain_id}.")
+    return bool(contract(web).functions.isWorkIssued(work_id).call())
+
+
+def read_token(
+    token_id: int,
+    contract_address: str | None = None,
+    expected_chain_id: int | None = None,
+) -> dict:
+    """Baca token pada kontrak dan chain yang tercatat untuk aset."""
+    settings = get_settings()
+    web = w3()
+    expected_chain_id = settings.chain_id if expected_chain_id is None else expected_chain_id
+    actual_chain_id = web.eth.chain_id
+    if actual_chain_id != expected_chain_id:
+        raise ChainUnavailable(
+            f"RPC aktif berada di chainId {actual_chain_id}, sedangkan aset tercatat pada chainId {expected_chain_id}."
+        )
+
+    try:
+        address = Web3.to_checksum_address(contract_address) if contract_address else _contract_address()
+    except (TypeError, ValueError) as e:
+        raise ChainUnavailable("Alamat smart contract aset tidak valid.") from e
+
+    code = web.eth.get_code(address)
+    if not code:
+        msg = (
+            f"Bytecode kontrak tidak ditemukan pada chainId {actual_chain_id} di alamat {address}. "
+            "Periksa RPC/alamat deployment; node Hardhat yang baru di-reset perlu deployment ulang."
+        )
+        if actual_chain_id == 31337:
+            raise TokenNotFoundOnChain(msg)
+        raise ChainUnavailable(msg)
+
+    c = web.eth.contract(address=address, abi=_abi())
+    try:
+        work_id, creator, owner, uri = c.functions.getWork(token_id).call()
+    except ContractLogicError as e:
+        revert_detail = " ".join(str(e).split())
+        logger.warning(
+            "On-chain getWork reverted: chain_id=%s contract=%s token_id=%s detail=%s",
+            actual_chain_id,
+            address,
+            token_id,
+            revert_detail,
+            exc_info=True,
+        )
+        if "WorkNotFound" in revert_detail or "ERC721NonexistentToken" in revert_detail:
+            raise TokenNotFoundOnChain(
+                f"Token ID {token_id} tidak ditemukan pada kontrak {address} di chainId {actual_chain_id}; "
+                "token belum di-mint pada kontrak ini atau state chain lokal telah berubah."
+            ) from e
+        raise ChainUnavailable(f"Kontrak menolak pembacaan token ID {token_id} pada {address}.") from e
+
     return {"work_id": work_id, "creator": creator, "owner": owner, "token_uri": uri}
+
+
+def sync_local_chain_state(db, reviewer_id: int | None = None) -> dict:
+    """Sinkronkan record aset lokal (chain 31337) dengan state kontrak Hardhat yang aktif.
+
+    Menghapus record yatim di blockchain_assets & transactions yang token_id-nya tidak ada di kontrak aktif,
+    lalu mengembalikan status hidangan terkait menjadi 'approved' tanpa menghapus data pengajuan/foto.
+    """
+    from sqlalchemy import select
+    from ..models import BlockchainAsset, Dish, DishStatus, Review, Transaction
+
+    s = get_settings()
+    if s.chain_id != 31337:
+        return {"synced": False, "reason": "not_local_chain", "reset_count": 0, "reset_dishes": []}
+
+    try:
+        web = w3()
+        if web.eth.chain_id != s.chain_id:
+            return {"synced": False, "reason": "wrong_network", "reset_count": 0, "reset_dishes": []}
+        active_addr = _contract_address()
+    except ChainUnavailable as e:
+        return {"synced": False, "reason": str(e), "reset_count": 0, "reset_dishes": []}
+
+    code = web.eth.get_code(active_addr)
+    has_code = bool(code)
+    total_supply = 0
+    c = None
+    if has_code:
+        c = web.eth.contract(address=active_addr, abi=_abi())
+        try:
+            total_supply = int(c.functions.totalSupply().call())
+        except Exception:  # noqa: BLE001
+            total_supply = 0
+
+    assets = db.scalars(select(BlockchainAsset).where(BlockchainAsset.chain_id == 31337)).all()
+    reset_dishes: list[str] = []
+
+    for asset in assets:
+        orphaned = False
+        if not has_code or total_supply == 0:
+            orphaned = True
+        else:
+            try:
+                asset_addr = Web3.to_checksum_address(asset.contract_address)
+            except Exception:  # noqa: BLE001
+                asset_addr = None
+            if asset_addr != active_addr:
+                orphaned = True
+            else:
+                try:
+                    onchain_work_id, _, _, _ = c.functions.getWork(asset.token_id).call()
+                    if asset.dish and onchain_work_id != asset.dish.work_id:
+                        orphaned = True
+                except ContractLogicError:
+                    orphaned = True
+                except Exception:  # noqa: BLE001
+                    orphaned = False
+
+        if orphaned:
+            dish = asset.dish or db.get(Dish, asset.dish_id)
+            dish_id = asset.dish_id
+            work_id = dish.work_id if dish else f"dish#{dish_id}"
+            db.delete(asset)
+            db.query(Transaction).filter(
+                Transaction.dish_id == dish_id,
+                Transaction.chain_id == 31337,
+            ).delete(synchronize_session=False)
+            if dish:
+                dish.status = DishStatus.approved
+                dish.metadata_cid = None
+                dish.metadata_sha256 = None
+                dish.token_uri = None
+                if reviewer_id is not None:
+                    db.add(
+                        Review(
+                            dish_id=dish.id,
+                            reviewer_id=reviewer_id,
+                            action="chain_synced",
+                            note="State Hardhat lokal berubah; status dikembalikan ke Disetujui untuk mint ulang.",
+                        )
+                    )
+            reset_dishes.append(work_id)
+
+    # Pulihkan dish berstatus published/publishing tanpa asset jika state chain lokal kosong
+    if not has_code or total_supply == 0:
+        stale_dishes = db.scalars(
+            select(Dish).where(Dish.status.in_([DishStatus.published, DishStatus.publishing]))
+        ).all()
+        for dish in stale_dishes:
+            if dish.asset is None:
+                db.query(Transaction).filter(
+                    Transaction.dish_id == dish.id,
+                    Transaction.chain_id == 31337,
+                ).delete(synchronize_session=False)
+                dish.status = DishStatus.approved
+                dish.metadata_cid = None
+                dish.metadata_sha256 = None
+                dish.token_uri = None
+                if dish.work_id not in reset_dishes:
+                    reset_dishes.append(dish.work_id)
+
+    if reset_dishes:
+        db.commit()
+
+    return {
+        "synced": True,
+        "contract_address": active_addr,
+        "has_bytecode": has_code,
+        "total_supply": total_supply,
+        "reset_count": len(reset_dishes),
+        "reset_dishes": reset_dishes,
+    }

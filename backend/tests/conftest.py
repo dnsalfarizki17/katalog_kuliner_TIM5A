@@ -17,6 +17,8 @@ os.environ.update(
     APP_ENV="development",
     CHAIN_RPC_URL="http://127.0.0.1:8545",
     CHAIN_ID="31337",
+    REQUIRED_CREATOR_WALLET="",
+    REQUIRED_CURATOR_WALLET="",
 )
 os.environ.pop("CONTRACT_ADDRESS", None)
 

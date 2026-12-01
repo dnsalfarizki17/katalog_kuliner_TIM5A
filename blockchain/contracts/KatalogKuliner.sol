@@ -54,6 +54,7 @@ contract KatalogKuliner is ERC721URIStorage, AccessControl {
     error InvalidCreator(address creator);
     error WorkAlreadyIssued(string workId, uint256 tokenId);
     error WorkNotFound(uint256 tokenId);
+    error InvalidStartingTokenId(uint256 startingId, uint256 currentNextTokenId);
 
     constructor(address admin, address initialCurator) ERC721("Katalog Kuliner Lokal", "KKL") {
         require(admin != address(0), "admin: zero address");
@@ -121,6 +122,22 @@ contract KatalogKuliner is ERC721URIStorage, AccessControl {
 
     function totalIssued() external view returns (uint256) {
         return _totalIssued;
+    }
+
+    function totalSupply() external view returns (uint256) {
+        return _totalIssued;
+    }
+
+    function nextTokenId() external view returns (uint256) {
+        return _nextTokenId;
+    }
+
+    /// @notice Mengatur tokenId awal sebelum token pertama diterbitkan (untuk sinkronisasi node lokal).
+    function initStartingTokenId(uint256 startingId) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (_totalIssued != 0 || startingId < _nextTokenId) {
+            revert InvalidStartingTokenId(startingId, _nextTokenId);
+        }
+        _nextTokenId = startingId;
     }
 
     // ---- overrides yang diperlukan Solidity ----

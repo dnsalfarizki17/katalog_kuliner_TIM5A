@@ -170,11 +170,12 @@ class AIPrediction(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     dish_id: Mapped[int] = mapped_column(ForeignKey("dishes.id", ondelete="CASCADE"), index=True)
     image_id: Mapped[int | None] = mapped_column(ForeignKey("dish_images.id", ondelete="SET NULL"), nullable=True)
-    model_kind: Mapped[str] = mapped_column(String(20))  # cnn | svm
+    model_kind: Mapped[str] = mapped_column(String(20))  # gemini | legacy cnn | legacy svm
     model_version: Mapped[str | None] = mapped_column(String(120), nullable=True)
     predicted_slug: Mapped[str | None] = mapped_column(String(60), nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     probabilities: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     preprocess_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     inference_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     service_mode: Mapped[str] = mapped_column(String(20), default="real")  # real | mock

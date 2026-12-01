@@ -1,5 +1,7 @@
 # Sepolia Preflight Report — Katalog Kuliner (P7 Kelompok 7)
 
+> **Pembaruan audit 24 November 2026:** preflight offline dijalankan ulang setelah workspace memiliki dependency Hardhat. Hasil: **2 FAIL** (RPC Sepolia dan private key deployer belum diisi), **4 WARN** (admin fallback, backend masih di chain lokal, explorer URL, pemeriksaan online dilewati), **4 OK** (curator address terisi, persetujuan deploy belum diaktifkan, artefak/ABI/ukuran kontrak tersedia). Nilai `.env` tidak ditampilkan. Tidak ada RPC publik atau transaksi yang dijalankan.
+
 > [!IMPORTANT]
 > Dokumen ini bersifat **informatif**. Tidak ada deployment atau transaksi yang dijalankan saat membuat dokumen ini. Deployment hanya boleh dilakukan setelah semua prasyarat terpenuhi dan mendapat persetujuan eksplisit dari anggota kelompok.
 
@@ -12,16 +14,16 @@
 | 1 | `SEPOLIA_RPC_URL` | ❌ FAIL | Belum diisi — menunggu kelompok pilih provider (Infura/Alchemy/QuickNode) |
 | 2 | `DEPLOYER_PRIVATE_KEY` | ❌ FAIL | Belum ada — perlu akun latihan MetaMask baru (TANPA dana nyata) |
 | 3 | `ADMIN_ADDRESS` | ⚠️ WARN | Kosong — akan menggunakan alamat deployer sebagai fallback |
-| 4 | `CURATOR_ADDRESS` | ⚠️ WARN | Kosong — akan menggunakan alamat deployer (tidak ideal untuk produksi) |
+| 4 | `CURATOR_ADDRESS` | ✅ OK | Terisi; pastikan alamat yang dipakai adalah wallet kurator untuk jaringan tujuan |
 | 5 | `CONFIRM_REAL_NETWORK_DEPLOY` | ✅ OK | Belum `yes` — ini benar sebelum ada persetujuan eksplisit |
 | 6 | `CHAIN_ID` backend | ⚠️ WARN | Masih `31337` (Hardhat lokal) — ubah ke `11155111` **setelah** deploy |
 | 7 | `EXPLORER_TX_URL` | ⚠️ WARN | Kosong — isi `https://sepolia.etherscan.io/tx/` |
-| 8 | Artefak kompilasi | ❌ FAIL | `node_modules` belum diinstall, kontrak belum dikompilasi |
+| 8 | Artefak kompilasi | ✅ OK | Artefak kompilasi tersedia; runtime bytecode 7.214 byte |
 | 9 | ABI (`KatalogKuliner.json`) | ✅ OK | File `abi/KatalogKuliner.json` sudah ada di Git |
 | 10 | Ukuran bytecode kontrak | ✅ OK | 7.214 byte — jauh di bawah batas EIP-170 (24.576 byte) |
 | 11 | Pemeriksaan online (RPC) | ⚠️ WARN | Dilewati — mode offline (aktifkan dengan `PREFLIGHT_ONLINE=1`) |
 
-**Ringkasan:** 3 ✅ OK · 4 ⚠️ WARN · 3 ❌ FAIL
+**Hasil pemeriksaan terakhir (offline, 2026-11-24):** 4 ✅ OK · 4 ⚠️ WARN · 2 ❌ FAIL
 
 Deployment **belum siap**. Dua FAIL kritis (`SEPOLIA_RPC_URL` dan `DEPLOYER_PRIVATE_KEY`) harus diselesaikan terlebih dahulu.
 

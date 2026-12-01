@@ -10,6 +10,7 @@ from ..models import Dish, DishStatus, Review, User
 from ..schemas import ReviewIn
 from ..security import require_curator
 from ..serializers import dish_card, dish_detail
+from ..services import chain
 
 router = APIRouter(prefix="/api/curation", tags=["kurator"])
 
@@ -91,3 +92,9 @@ def reject(dish_id: int, body: ReviewIn, user: User = Depends(require_curator), 
     d = _get(db, dish_id)
     _transition(db, d, user, (DishStatus.reviewing, DishStatus.submitted), DishStatus.rejected, "reject", body.note, require_note=True)
     return dish_detail(d, user, full=True)
+
+
+@router.post("/sync-chain")
+def sync_chain(user: User = Depends(require_curator), db: Session = Depends(get_db)):
+    """Sinkronkan status hidangan & aset lokal dengan state kontrak Hardhat yang aktif."""
+    return chain.sync_local_chain_state(db, reviewer_id=user.id)

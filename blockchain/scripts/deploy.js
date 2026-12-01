@@ -8,6 +8,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 const hre = require("hardhat");
 
 async function main() {
@@ -34,6 +35,33 @@ async function main() {
   const receipt = await tx.wait();
   const address = await contract.getAddress();
 
+  if (isLocal) {
+    try {
+      const dbPath = path.resolve(__dirname, "..", "..", "backend", "katalog.db");
+      const venvPy = path.resolve(__dirname, "..", "..", ".venv", "Scripts", "python.exe");
+      const pyBin = fs.existsSync(venvPy) ? venvPy : "python";
+      if (fs.existsSync(dbPath)) {
+        const out = execFileSync(
+          pyBin,
+          [
+            "-c",
+            "import sqlite3, sys; con = sqlite3.connect(sys.argv[1]); cur = con.execute('SELECT COALESCE(MAX(token_id), 0) FROM blockchain_assets WHERE chain_id = 31337'); print(cur.fetchone()[0])",
+            dbPath,
+          ],
+          { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }
+        ).trim();
+        const maxTokenId = Number.parseInt(out, 10);
+        if (Number.isInteger(maxTokenId) && maxTokenId > 0) {
+          const syncTx = await contract.initStartingTokenId(maxTokenId + 1);
+          await syncTx.wait();
+          console.log(`[Sync] Hardhat lokal _nextTokenId disetel ke ${maxTokenId + 1} (melanjutkan token sebelumnya).`);
+        }
+      }
+    } catch (syncErr) {
+      console.warn("[Sync] Lewati sinkronisasi tokenId awal dari DB lokal:", syncErr.message);
+    }
+  }
+
   const artifact = await artifacts.readArtifact("KatalogKuliner");
   const record = {
     contract: "KatalogKuliner",
@@ -59,6 +87,21 @@ async function main() {
   const abiDir = path.resolve(__dirname, "..", "abi");
   fs.mkdirSync(abiDir, { recursive: true });
   fs.writeFileSync(path.join(abiDir, "KatalogKuliner.json"), JSON.stringify(artifact.abi, null, 2));
+
+  // Sinkronkan CONTRACT_ADDRESS ke file .env di root secara otomatis
+  try {
+    const envPath = path.resolve(__dirname, "..", "..", ".env");
+    if (fs.existsSync(envPath)) {
+      let envContent = fs.readFileSync(envPath, "utf-8");
+      if (envContent.includes("CONTRACT_ADDRESS=")) {
+        envContent = envContent.replace(/CONTRACT_ADDRESS=0x[a-fA-F0-9]{40}/, `CONTRACT_ADDRESS=${address}`);
+        fs.writeFileSync(envPath, envContent, "utf-8");
+        console.log(`[Auto-Sync] .env CONTRACT_ADDRESS berhasil diperbarui ke: ${address}`);
+      }
+    }
+  } catch (err) {
+    console.warn("Gagal memperbarui .env:", err.message);
+  }
 
   console.log(JSON.stringify(record, null, 2));
   console.log(`Tersimpan: ${file}`);

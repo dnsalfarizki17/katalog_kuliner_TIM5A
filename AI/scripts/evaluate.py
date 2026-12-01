@@ -24,7 +24,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precisio
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cnn as cnnlib  # noqa: E402
 import features as F  # noqa: E402
-from common import add_path_args, class_counts, dump_json, load_class_slugs, normalize, now_iso, paths_from, preprocess_path, read_splits, sha256_file  # noqa: E402
+from common import DEFAULT_CONFIDENCE_THRESHOLD, add_path_args, class_counts, dump_json, load_class_slugs, normalize, now_iso, paths_from, preprocess_path, read_splits, sha256_file  # noqa: E402
 
 
 def check_split_integrity(paths, slugs, min_test=10):
@@ -64,12 +64,17 @@ def svm_predict(pipe, arrs):
     return np.stack(probs), [a + b for a, b in zip(feat_ms, pred_ms)], {"feature_extraction_ms_mean": float(np.mean(feat_ms)), "predict_ms_mean": float(np.mean(pred_ms))}
 
 
-def metrics(y, pred, probs, slugs, files, extra):
+def metrics(y, pred, probs, slugs, files, extra, confidence_threshold=DEFAULT_CONFIDENCE_THRESHOLD):
     pr, rc, f1, sup = precision_recall_fscore_support(y, pred, labels=range(len(slugs)), zero_division=0)
     wrong = [{"filepath": files[i], "true": slugs[y[i]], "predicted": slugs[pred[i]], "confidence": round(float(probs[i][pred[i]]), 4)} for i in range(len(y)) if y[i] != pred[i]]
+    accepted = probs.max(axis=1) >= confidence_threshold
     return {
         "accuracy": float(accuracy_score(y, pred)),
         "precision_macro": float(pr.mean()), "recall_macro": float(rc.mean()), "macro_f1": float(f1_score(y, pred, average="macro", zero_division=0)),
+        "confidence_threshold": float(confidence_threshold),
+        "coverage": float(accepted.mean()),
+        "abstained": int((~accepted).sum()),
+        "accepted_accuracy": float(accuracy_score(y[accepted], pred[accepted])) if accepted.any() else None,
         "per_class": {s: {"precision": float(pr[i]), "recall": float(rc[i]), "f1": float(f1[i]), "support": int(sup[i])} for i, s in enumerate(slugs)},
         "confusion_matrix": confusion_matrix(y, pred, labels=range(len(slugs))).tolist(),
         "misclassified": wrong, "n_misclassified": len(wrong), **extra,
@@ -129,7 +134,8 @@ def main():
         probs, ms = cnn_predict(model, meta, arrs, pre)
         res["models"][f"cnn:{name}"] = metrics(y, probs.argmax(1), probs, slugs, files, {
             "model_version": meta["model_version"], "arch": meta["arch"], "mode": meta["mode"], "weights_source": meta["weights_source"], "val_metrics": meta["val_metrics"],
-            "inference_ms_mean": float(np.mean(ms)), "inference_ms_median": float(statistics.median(ms))})
+            "inference_ms_mean": float(np.mean(ms)), "inference_ms_median": float(statistics.median(ms))},
+            float(meta.get("confidence_threshold", DEFAULT_CONFIDENCE_THRESHOLD)))
     if a.svm:
         d = joblib.load(a.svm)
         meta = d["meta"]
@@ -138,7 +144,8 @@ def main():
         probs, ms, parts = svm_predict(d["pipeline"], arrs)
         res["models"]["svm"] = metrics(y, probs.argmax(1), probs, slugs, files, {
             "model_version": meta["model_version"], "best_params": meta["best_params"], "val_metrics": meta["val_metrics"],
-            "inference_ms_mean": float(np.mean(ms)), "inference_ms_median": float(statistics.median(ms)), **parts})
+            "inference_ms_mean": float(np.mean(ms)), "inference_ms_median": float(statistics.median(ms)), **parts},
+            float(meta.get("confidence_threshold", DEFAULT_CONFIDENCE_THRESHOLD)))
     if not res["models"]:
         raise SystemExit("Tidak ada model untuk dievaluasi (--cnn/--svm).")
 
@@ -153,11 +160,14 @@ def main():
           f"Waktu preprocessing (muat+resize) rata-rata: {res['preprocess_ms_mean']:.1f} ms/gambar (median {res['preprocess_ms_median']:.1f}).", ""]
     if a.selected_by_val:
         L += [f"Model terpilih berdasarkan **validasi**: `{a.selected_by_val}` (test tidak dipakai memilih).", ""]
-    L += ["| Model | Accuracy | Precision (macro) | Recall (macro) | Macro-F1 | Inferensi ms (rata2) | Salah / total |", "|---|---|---|---|---|---|---|"]
+    L += ["| Model | Accuracy | Precision (macro) | Recall (macro) | Macro-F1 | Coverage | Abstain | Inferensi ms (rata2) | Salah / total |", "|---|---|---|---|---|---|---|---|---|"]
     for n, m in res["models"].items():
-        L.append(f"| {n} | {m['accuracy']:.3f} | {m['precision_macro']:.3f} | {m['recall_macro']:.3f} | {m['macro_f1']:.3f} | {m['inference_ms_mean']:.1f} | {m['n_misclassified']}/{len(y)} |")
+        L.append(f"| {n} | {m['accuracy']:.3f} | {m['precision_macro']:.3f} | {m['recall_macro']:.3f} | {m['macro_f1']:.3f} | {m['coverage']:.3f} | {m['abstained']} | {m['inference_ms_mean']:.1f} | {m['n_misclassified']}/{len(y)} |")
     for n, m in res["models"].items():
-        L += ["", f"## {n}", f"Versi: `{m['model_version']}`", "", "Per kelas:", "", "| Kelas | Precision | Recall | F1 | Jumlah uji |", "|---|---|---|---|---|"]
+        accepted_accuracy = "tidak ada prediksi diterima" if m["accepted_accuracy"] is None else f"{m['accepted_accuracy']:.3f}"
+        L += ["", f"## {n}", f"Versi: `{m['model_version']}`", "",
+              f"Ambang confidence: {m['confidence_threshold']:.2f} · coverage: {m['coverage']:.3f} · abstain: {m['abstained']} · akurasi prediksi diterima: {accepted_accuracy}",
+              "", "Per kelas (prediksi kandidat sebelum abstention):", "", "| Kelas | Precision | Recall | F1 | Jumlah uji |", "|---|---|---|---|---|"]
         L += [f"| {s} | {v['precision']:.3f} | {v['recall']:.3f} | {v['f1']:.3f} | {v['support']} |" for s, v in m["per_class"].items()]
         L += ["", "Confusion matrix (baris=sebenarnya, kolom=prediksi):", "", "```"] + [f"{slugs[i]:>14} " + " ".join(f"{c:4d}" for c in row) for i, row in enumerate(m["confusion_matrix"])] + ["```"]
         L += ["", f"Contoh salah klasifikasi ({min(10, m['n_misclassified'])} dari {m['n_misclassified']}):", ""]

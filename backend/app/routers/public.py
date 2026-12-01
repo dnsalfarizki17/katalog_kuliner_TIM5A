@@ -5,13 +5,14 @@ import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import FileResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
 from ..models import Category, Dish, DishImage, DishStatus, User
-from ..security import get_optional_user
+from ..security import bearer, get_optional_user
 from ..serializers import PUBLIC_STATUSES, asset_out, can_view, dish_card, dish_detail
 from ..services import ai_client, chain, ipfs
 
@@ -80,15 +81,68 @@ def gallery_detail(work_id: str, user: User | None = Depends(get_optional_user),
     return dish_detail(d, user, full=False if d.status in PUBLIC_STATUSES and not full else full)
 
 
+def _optional_user_lenient(
+    cred: HTTPAuthorizationCredentials | None = Depends(bearer),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Ambil user jika token valid; jangan gagal jika token kedaluwarsa agar aset publik tetap terbuka."""
+    if not cred:
+        return None
+    try:
+        return get_optional_user(cred, db)
+    except HTTPException:
+        return None
+
+
 @router.get("/images/{image_id}")
-def image(image_id: int, token_user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+def image(image_id: int, token_user: User | None = Depends(_optional_user_lenient), db: Session = Depends(get_db)):
     img = db.get(DishImage, image_id)
-    if not img or not can_view(img.dish, token_user):
+    if not img:
+        raise HTTPException(404, "Gambar tidak ditemukan.")
+    # Gambar karya publik (approved/publishing/published) selalu 100% publik tanpa bergantung token/cookie
+    if img.dish.status not in PUBLIC_STATUSES and not can_view(img.dish, token_user):
         raise HTTPException(404, "Gambar tidak ditemukan.")
     path = get_settings().storage_dir / "images" / img.filename
     if not path.exists():
-        raise HTTPException(410, "Berkas gambar hilang.")
-    return FileResponse(path, media_type=img.mime, headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+        from ..config import BACKEND_ROOT, REPO_ROOT
+        for alt_base in (
+            BACKEND_ROOT / "backend" / "storage",
+            REPO_ROOT / "backend" / "storage",
+            BACKEND_ROOT / "storage",
+        ):
+            alt_file = alt_base / "images" / img.filename
+            if alt_file.exists():
+                path = alt_file
+                break
+        else:
+            raise HTTPException(410, "Berkas gambar hilang.")
+    return FileResponse(
+        path,
+        media_type=img.mime,
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def _detect_ipfs_media_type(data: bytes) -> str:
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    stripped = data.lstrip()
+    if stripped[:1] in (b"{", b"["):
+        return "application/json; charset=utf-8"
+    return "application/octet-stream"
 
 
 @router.get("/ipfs-local/{cid}")
@@ -100,7 +154,19 @@ def ipfs_local(cid: str):
         data = ipfs.fetch_bytes(cid)
     except ipfs.IPFSUnavailable as e:
         raise HTTPException(404, str(e))
-    return Response(data, media_type="application/octet-stream", headers={"X-Content-Type-Options": "nosniff"})
+    media_type = _detect_ipfs_media_type(data)
+    return Response(
+        data,
+        media_type=media_type,
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 def _check_object(cid: str | None, expected_sha: str | None, what: str) -> dict:
@@ -157,10 +223,19 @@ def verify(work_id: str, check_ipfs: bool = False, db: Session = Depends(get_db)
         return out
     a = d.asset
     try:
-        out["onchain"] = {"ok": True, **chain.read_token(a.token_id)}
+        out["onchain"] = {
+            "ok": True,
+            **chain.read_token(
+                a.token_id,
+                contract_address=a.contract_address,
+                expected_chain_id=a.chain_id,
+            ),
+        }
         if out["onchain"]["work_id"] != d.work_id:
             out["onchain"]["ok"] = False
             out["onchain"]["warning"] = "ID karya on-chain berbeda dari database."
+    except chain.TokenNotFoundOnChain as e:
+        out["onchain"] = {"ok": False, "error": str(e)}
     except chain.ChainUnavailable as e:
         out["onchain"] = {"ok": False, "error": str(e)}
     except Exception as e:  # noqa: BLE001

@@ -103,3 +103,14 @@ Jalankan perintah berikut menggunakan Python environment proyek (`.venv`):
 # 3. Pembuatan laporan dataset otomatis (DATASET_REPORT.md)
 .\.venv\Scripts\python.exe AI/scripts/dataset_report.py
 ```
+
+## 7. Data smoke test bukan data training produksi
+
+Baris manifest dengan sumber `SINTETIS-SMOKE` hanya untuk menguji kabel pipeline; gambar tersebut bukan foto makanan.
+Pipeline CNN/SVM legacy menolak checkpoint yang dilatih dengan data sintetis secara default. Service klasifikasi aktif
+menggunakan Gemini Vision dan tidak memuat checkpoint lokal.
+
+Untuk kandidat produksi, kumpulkan foto nyata berizin dan beragam untuk setiap kelas, jalankan audit dan split ulang,
+lalu latih/evaluasi pada split yang sama. Transfer learning tersedia untuk ResNet18, MobileNetV3-Small, MobileNetV2,
+dan EfficientNet-B0; bobot pretrained harus disediakan lokal beserta sumber dan lisensinya, tanpa unduhan otomatis.
+Jangan mengganti checkpoint aktif sampai laporan test independen menunjukkan hasil yang layak.

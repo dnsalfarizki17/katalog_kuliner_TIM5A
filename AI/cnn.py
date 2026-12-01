@@ -1,11 +1,12 @@
-"""Model CNN (PyTorch): small_cnn dari nol, atau transfer learning resnet18/mobilenet_v3_small (bobot dari berkas LOKAL)."""
+"""Model CNN (PyTorch); bobot pralatih untuk transfer learning harus disediakan dari berkas LOKAL."""
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
 
-ARCHS = ("small_cnn", "resnet18", "mobilenet_v3_small")
+ARCHS = ("small_cnn", "resnet18", "mobilenet_v3_small", "mobilenet_v2", "efficientnet_b0")
 MODES = ("scratch", "frozen", "finetune")
+MIN_PRETRAINED_COVERAGE = 0.8
 
 
 class SmallCNN(nn.Module):
@@ -37,6 +38,14 @@ def build_model(arch: str, n_classes: int) -> nn.Module:
         m = tvm.mobilenet_v3_small(weights=None)
         m._head_name = "classifier"
         return m
+    if arch == "mobilenet_v2":
+        m = tvm.mobilenet_v2(weights=None)
+        m._head_name = "classifier"
+        return m
+    if arch == "efficientnet_b0":
+        m = tvm.efficientnet_b0(weights=None)
+        m._head_name = "classifier"
+        return m
     raise ValueError(f"arch tidak dikenal: {arch}")
 
 
@@ -48,15 +57,23 @@ def load_pretrained_weights(model: nn.Module, path: str) -> dict:
     own = model.state_dict()
     keep = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape}
     missing = [k for k in own if k not in keep]
+    coverage = len(keep) / max(len(own), 1)
+    if coverage < MIN_PRETRAINED_COVERAGE:
+        raise ValueError(
+            f"bobot tidak cocok dengan arsitektur ({coverage:.0%} parameter cocok; "
+            f"minimal {MIN_PRETRAINED_COVERAGE:.0%})"
+        )
     model.load_state_dict(keep, strict=False)
-    return {"loaded": len(keep), "skipped_or_missing": len(missing), "total": len(own)}
+    return {"loaded": len(keep), "skipped_or_missing": len(missing), "total": len(own), "coverage": coverage}
 
 
 def replace_head(model: nn.Module, arch: str, n_classes: int) -> nn.Module:
     if arch == "resnet18":
-        model.fc = nn.Linear(model.fc.in_features, n_classes)
+        model.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(model.fc.in_features, n_classes))
     elif arch == "mobilenet_v3_small":
-        model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, n_classes)
+        model.classifier[-1] = nn.Sequential(nn.Dropout(0.3), nn.Linear(model.classifier[-1].in_features, n_classes))
+    elif arch in ("mobilenet_v2", "efficientnet_b0"):
+        model.classifier[1] = nn.Sequential(nn.Dropout(0.3), nn.Linear(model.classifier[1].in_features, n_classes))
     return model
 
 
@@ -65,6 +82,8 @@ def head_params(model: nn.Module, arch: str):
         return list(model.fc.parameters())
     if arch == "mobilenet_v3_small":
         return list(model.classifier[-1].parameters())
+    if arch in ("mobilenet_v2", "efficientnet_b0"):
+        return list(model.classifier[1].parameters())
     return list(model.parameters())
 
 

@@ -4,6 +4,8 @@
 *Program Studi D4 Teknik Informatika Multimedia, Politeknik Negeri Samarinda*  
 *Tanggal Evaluasi: 22 November 2026*
 
+> **Catatan status:** dokumen ini adalah snapshot 22 November. Audit kode terbaru pada 24 November dicatat di `PROJECT_STATUS.md` dan `TESTING_REPORT.md`. Koreksi penting untuk snapshot ini: 3 kategori kuliner kini sudah final (`provisional: false`); konfigurasi Sepolia belum lengkap; MetaMask asli belum diuji.
+
 ---
 
 ## 1. Ringkasan Eksekutif
@@ -61,17 +63,17 @@ Penilaian progres dihitung dengan bobot akademik terstandarisasi untuk proyek be
   * **Seluruh 20 pengujian unit AI saat ini hanya menggunakan data sintetis geometri (SMOKE test)** berupa pola lingkaran/garis acak.
   * **Tidak ada metrik akurasi, presisi, recall, F1-score, maupun confusion matrix riil.**
   * Fitur LLM masih mati (`LLM_PROVIDER=none`) karena belum ada API key dan model yang dikonfigurasi.
-  * Konfigurasi kategori di `config/categories.json` masih bertanda `provisional: true` dengan nama dummy (`kategori-1`, `kategori-2`, `kategori-3`).
+  * Tiga kategori resmi sudah disetujui (Nasi Kuning Samarinda, Ayam Cincane, Amplang Samarinda); dataset foto nyata belum tersedia.
 
 ### 3.3. Smart Contract & Blockchain
 * **Yang Sudah Selesai:**
-  * Smart Contract ERC-721 `KatalogKuliner.sol` dan pustaka `EvidenceTools.sol` telah dibuat dengan fitur peran (`AccessControl`), aturan keunikan CID IPFS, serta pencatatan hash fakta.
+  * Smart Contract ERC-721 `KatalogKuliner.sol` menerapkan `AccessControl`, ID karya unik, dan URI metadata yang tidak dapat diubah setelah mint. Pengujian tambahan untuk preflight/record-tx berada di `blockchain/test/EvidenceTools.test.js`; tidak ada kontrak `EvidenceTools.sol`.
   * 28 tes unit Hardhat lokal lulus 100% dengan *coverage* 100% *statements, branches, functions, and lines*.
   * Skrip perlindungan jaringan (`deploy.js` menolak deploy publik tanpa flag konfirmasi eksplisit).
 * **Fakta Keras & Kesenjangan:**
   * **Kontrak belum pernah di-deploy ke jaringan publik (Ethereum Sepolia).**
   * Tidak ada transaksi on-chain nyata; semua pengujian masih di lingkungan memori lokal Hardhat (`chainId 31337`).
-  * Variabel `.env` untuk blockchain publik masih kosong (`SEPOLIA_RPC_URL`, `DEPLOYER_PRIVATE_KEY`, `CONTRACT_ADDRESS`).
+  * `SEPOLIA_RPC_URL` dan `DEPLOYER_PRIVATE_KEY` belum tersedia; konfigurasi aplikasi saat ini masih untuk Hardhat lokal. Preflight offline terbaru: 2 FAIL, 4 WARN, 4 OK.
   * Pengujian frontend selama ini menggunakan *wallet shim mock*, belum pernah diuji secara langsung oleh manusia menggunakan ekstensi browser MetaMask asli.
 
 ### 3.4. Penyimpanan Terdesentralisasi (IPFS)
@@ -101,9 +103,8 @@ Berikut adalah urutan instruksi kerja teknis yang harus diselesaikan kelompok:
 [Tahap 6: Usability & Laporan] ◄── [Tahap 5: Deploy Sepolia] ◄── [Tahap 4: Pinning IPFS]
 ```
 
-### Tahap 1: Penetapan Kategori Final (Keputusan Kelompok)
-1. Sepakati 3 jenis kuliner lokal khas Samarinda/Kalimantan Timur (misal: *Nasi Kuning Samarinda*, *Ayam Cincane*, *Amplang*).
-2. Perbarui berkas `config/categories.json`: masukkan `slug`, `name`, dan `description` final, lalu ubah nilainya menjadi `"provisional": false`.
+### Tahap 1: Penetapan Kategori Final (Selesai)
+Tiga kelas sudah ditetapkan pada `config/categories.json` dengan `provisional: false`: Nasi Kuning Samarinda, Ayam Cincane, dan Amplang Samarinda. Tidak perlu mengulang keputusan ini; langkah berikutnya adalah mengumpulkan dataset foto nyata berizin.
 
 ### Tahap 2: Pengumpulan Dataset & Pelatihan Model AI Riil
 1. Kumpulkan minimal 30 foto berkualitas per kelas (total ≥90 foto) yang memiliki izin/dokumentasi mandiri.
@@ -187,10 +188,9 @@ Berikut adalah urutan instruksi kerja teknis yang harus diselesaikan kelompok:
 
 | Prioritas | Aksi | Pihak Bertanggung Jawab | Target Keluaran |
 |:---:|---|---|---|
-| **P1** | Diskusi penetapan 3 nama hidangan final | Seluruh Anggota Kelompok | `config/categories.json` final |
-| **P2** | Pengumpulan foto dokumentasi (≥30 foto/kelas) | Anggota Kelompok | Berkas foto & `AI/dataset/manifest.csv` |
-| **P3** | Pembuatan wallet latihan + klaim Sepolia Faucet | Anggota Divisi Blockchain | Akun MetaMask siap saldo 0.1 Sepolia ETH |
-| **P4** | Pendaftaran Pinata JWT & API Key LLM | Anggota Divisi Backend/AI | Konfigurasi `.env` lengkap |
+| **P1** | Kumpulkan dataset foto berizin dan isi manifest | Anggota Kelompok | Foto & `AI/dataset/manifest.csv` |
+| **P2** | Siapkan RPC Sepolia dan wallet latihan; minta persetujuan eksplisit sebelum deploy | Anggota Divisi Blockchain | Preflight lulus tanpa mengaktifkan deploy sebelum disetujui |
+| **P3** | Tentukan layanan pinning IPFS dan penyedia LLM | Anggota Divisi Backend/AI | Konfigurasi `.env` teruji tanpa membagikan secret |
 
 ---
 *Laporan ini disimpan otomatis di repositori pada berkas: `LAPORAN_PROGRESS_PROJEK.md`.*

@@ -1,6 +1,16 @@
 # PROJECT_STATUS
 
-_Diperbarui: 2026-11-22 (sesi Antigravity di Windows). Seluruh suite pengujian otomatis telah diverifikasi dan direproduksi ulang secara nyata di mesin lokal Windows dengan status 100% lulus._
+_Baseline lokal sebelumnya: 2026-11-22. Audit sesi ini: 2026-11-24; backend dan sebagian tes AI belum dapat direproduksi karena dependensi tidak tersedia pada interpreter aktif._
+
+## Audit Lanjutan (2026-11-24)
+
+- Workspace memiliki frontend React/Vite, backend FastAPI, layanan AI, kontrak ERC-721/AccessControl, ABI, skrip deploy/preflight, dan dokumentasi. Kategori resmi sudah final (`provisional: false`).
+- Kontrak: **28/28 tes lulus** pada Hardhat lokal. Frontend: **7/7 tes wallet baru lulus** dan Vite build sukses.
+- Backend: belum dapat dijalankan; interpreter proyek tidak memiliki `fastapi`.
+- AI: **11 lulus, 3 gagal, 6 error**; tes CNN/evaluasi terhambat karena `torch` tidak tersedia. Ini bukan bukti regresi pipeline.
+- `.env` diperiksa hanya berdasarkan nama variabel dan status kosong/terisi, tanpa membaca nilai secret. RPC Sepolia, deployer, LLM, dan Pinata belum tersedia. Tidak ada koneksi atau transaksi Sepolia dilakukan.
+- MetaMask asli, pinning publik IPFS, dataset kuliner nyata, dan hasil AI/LLM nyata tetap belum terverifikasi.
+- Perbaikan wallet sesi ini: kegagalan membaca chain ID tidak lagi diasumsikan sebagai Hardhat lokal; perpindahan chain diverifikasi; mint dihentikan jika pemeriksaan role gagal; private key Hardhat statis dihapus dari frontend; NFT tidak lagi dicoba sebagai ERC-20.
 
 ---
 
@@ -12,6 +22,8 @@ Aplikasi terpadu (kontrak ERC-721, backend FastAPI, AI service, frontend React, 
 - **AI Pipeline:** 20/20 tests passing (SMOKE synthetic data).
 - **Frontend Build:** Vite build sukses (195 modules).
 - **E2E Playwright:** 49/49 skenario passing (full stack nyata: Hardhat lokal 31337 + kontrak ter-deploy + backend FastAPI + AI service mock fallback + Vite preview).
+
+Catatan: angka di atas adalah baseline checkpoint 22 November, bukan hasil eksekusi sesi ini. Hasil pengujian ulang terbaru dicatat pada bagian **Audit Lanjutan** di atas.
 
 **HEAD:** `5ebc730` · **Branch:** `master` · **File terlacak Git:** 111 · **Total commit:** 7
 
@@ -29,8 +41,8 @@ Yang **belum ada dan tidak boleh dianggap ada:** dataset foto nyata, model CNN/S
 | 4 | **AI Pipeline** (audit dataset, split, CNN, SVM HSV+GLCM, evaluasi, eksperimen frozen/finetune, service) | 🟡 Implemented + SMOKE Verified | 20/20 tes dengan **data sintetis geometri (SMOKE)**. Terverifikasi 2026-11-22. Tidak ada angka accuracy/F1 dari data kuliner nyata. |
 | 5 | **LLM** (abstraksi provider, guardrail, 10 skenario, riwayat versi narasi) | 🟡 Implemented | Kode + definisi skenario selesai. **Belum pernah dijalankan ke LLM nyata / API key nyata.** Guardrail diuji dengan mock. |
 | 6 | **IPFS Service** (local/kubo/pinata) | 🟡 Implemented + Unit Tested | `local` diuji. Kubo & Pinata hanya mock HTTP tiruan — belum diuji ke layanan nyata. |
-| 7 | **Frontend React** (landing, galeri, detail, verifikasi, auth, dashboard kreator/kurator, editor, wallet) | ✅ Verified on Windows | `npm run build` sukses (195 modules). E2E 49/49 (lihat baris 8). |
-| 8 | **E2E Browser** (Playwright, stack nyata lokal, wallet shim EIP-1193 ke akun Hardhat terbuka) | ✅ Verified on Windows | 49/49 skenario lulus — termasuk alur pengunjung, pendaftaran, kurasi, minting token #1, verifikasi publik, tolak transaksi, jaringan salah, wallet terputus, mobile, konsol bersih (0 error). Terverifikasi 2026-11-22. |
+| 7 | **Frontend React** (landing, galeri, detail, verifikasi, auth, dashboard kreator/kurator, editor, integrasi MetaMask) | ✅ Verified on Windows | `npm run build` sukses. Integrasi MetaMask Navbar, WalletContext, on-chain role checks, dan multi-network (31337 & 11155111). E2E lokal yang dilaporkan checkpoint: 49/49; MetaMask asli belum diuji. |
+| 8 | **E2E Browser** (Playwright, stack nyata lokal, wallet shim EIP-1193 ke akun Hardhat terbuka) | ✅ Verified on Windows | Checkpoint terakhir melaporkan 49/49 skenario lulus — jaringan Hardhat lokal dengan wallet shim, bukan MetaMask asli. |
 | 9 | **Dokumentasi teknis** (DATABASE_SCHEMA, API, AI, BLOCKCHAIN, IPFS, TRACEABILITY_MATRIX, SEPOLIA_PREFLIGHT_REPORT, GROUP_REQUIREMENTS) | ✅ Implemented | Semua file ada di repo. |
 | 10 | **Template usability** (`docs/USABILITY_TEST_TEMPLATE.md`) | ✅ Implemented | Template ada. **Eksekusi uji usability belum dilakukan.** |
 
@@ -80,14 +92,14 @@ Item berikut **tidak dapat dilanjutkan** tanpa keputusan atau sumber daya dari k
 
 ## Pekerjaan Berikutnya (Urutan Prioritas)
 
-1. **Kategori final** → perbarui `config/categories.json`, hapus `provisional: true`.
-2. **Dataset** → jalankan `AI/scripts/audit_dataset.py` → `make_splits.py` → `train_cnn.py` / `train_svm.py` → `evaluate.py` (sekali saja pada test set) → `run_experiment.py` (frozen vs fine-tuned); isi `AI_DOCUMENTATION.md` dengan angka nyata.
-3. **API key LLM** → `AI/scripts/run_llm_scenarios.py` → catat hasil nyata 10 skenario.
-4. **Persetujuan eksplisit + RPC Sepolia** → `scripts/preflight-sepolia.js` → `scripts/deploy-sepolia.js` → `scripts/record-tx.js`; uji MetaMask asli.
-5. **IPFS nyata** → uji provider `kubo` atau `pinata` dengan layanan nyata.
-6. **Uji PostgreSQL** → jalankan Alembic migrasi + pytest backend pada PostgreSQL.
-7. **Usability** → rekrut 3 relawan, ikuti `docs/USABILITY_TEST_TEMPLATE.md`, dokumentasikan temuan.
-8. **Git commit** → commit semua perubahan sesi Antigravity setelah verifikasi lokal.
+1. **Dataset nyata** → audit dataset berizin, buat split tanpa leakage, latih CNN/SVM, lalu evaluasi test set sekali; jangan menyebut SMOKE sebagai hasil nyata.
+2. **Backend dependencies** → siapkan environment dari `backend/requirements.txt`, lalu ulangi pytest backend.
+3. **PyTorch** → siapkan dependency AI dari `AI/requirements.txt`, lalu ulangi seluruh tes AI.
+4. **LLM nyata** → setelah provider dan API key disetujui kelompok, jalankan 10 skenario dan catat hasil.
+5. **Sepolia + MetaMask** → setelah RPC, wallet latihan, dan persetujuan eksplisit tersedia, jalankan preflight; deploy dan uji mint/MetaMask secara manual. Belum dilakukan.
+6. **IPFS nyata** → uji provider Kubo/Pinata dengan layanan nyata.
+7. **PostgreSQL, aksesibilitas, usability** → jalankan migrasi, axe/Lighthouse, dan sesi dengan 3 relawan.
+8. **Verifikasi penuh dan commit** → setelah tes lingkungan lengkap lulus, tinjau perubahan sebelum commit.
 
 ---
 

@@ -62,7 +62,14 @@ export default function DishDetail() {
         {d.asset ? (
           <>
             <p>Token ERC-721 #{d.asset.token_id} diterbitkan dan terkonfirmasi pada jaringan chainId {d.asset.chain_id}.</p>
-            <Link className="btn" to={`/verifikasi/${d.work_id}`}>Periksa di halaman verifikasi</Link>
+            <div className="row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+              <Link className="btn" to={`/verifikasi/${d.work_id}`}>Periksa di halaman verifikasi</Link>
+              {d.asset.mint_tx_hash && d.asset.chain_id === 11155111 && (
+                <a className="btn ghost" href={`https://sepolia.etherscan.io/tx/${d.asset.mint_tx_hash}`} target="_blank" rel="noreferrer">
+                  Lihat di Etherscan ↗
+                </a>
+              )}
+            </div>
           </>
         ) : (
           <p className="muted">{d.status === "publishing" ? "Penerbitan sedang berlangsung dan belum terkonfirmasi jaringan." : "Karya ini sudah terkurasi tetapi belum diterbitkan sebagai token. Belum ada bukti blockchain."}</p>

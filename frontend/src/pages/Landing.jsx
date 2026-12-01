@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { DishCard, Loading, Notice } from "../components";
+import { AuthedImage, DishCard, Loading, Notice } from "../components";
 
 export default function Landing() {
   const [items, setItems] = useState(null);
@@ -28,7 +28,7 @@ export default function Landing() {
             <div className="strips" aria-label="Karya terbaru">
               {strips.map((d) => (
                 <Link key={d.work_id} to={`/karya/${d.work_id}`} className="strip" title={d.name}>
-                  <img src={d.image_url} alt={`Foto ${d.name}`} /><span className="tag">{d.work_id}</span>
+                  <AuthedImage src={d.image_url} alt={`Foto ${d.name}`} />
                 </Link>
               ))}
             </div>

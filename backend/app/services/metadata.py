@@ -19,6 +19,7 @@ def build_metadata(
     creator_address: str,
     category_prediction: dict | None,
     story_info: dict,
+    image_url: str | None = None,
 ) -> dict:
     contributor = dish.contributor
     contrib_name = contributor.name if contributor and contributor.public_consent else None
@@ -26,7 +27,7 @@ def build_metadata(
         "schema": METADATA_SCHEMA,
         "name": dish.name,
         "description": dish.story or "",
-        "image": f"ipfs://{image_cid}",
+        "image": image_url or f"ipfs://{image_cid}",
         "image_mime": image_mime,
         "external_url": None,
         "attributes": [

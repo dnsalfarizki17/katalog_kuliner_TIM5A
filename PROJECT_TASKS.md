@@ -15,7 +15,7 @@
 ## Fondasi
 
 - [x] Audit workspace
-- [x] Struktur repositori, `config/categories.json` (sementara), `config/licenses.json`, `.gitignore`
+- [x] Struktur repositori, `config/categories.json` (3 kategori final), `config/licenses.json`, `.gitignore`
 - [x] `.env.example` (tanpa rahasia), README
 - [x] PROJECT_DECISIONS / ARCHITECTURE / STATUS / TASKS
 
@@ -71,6 +71,9 @@
 
 - [x] Landing, galeri, detail, dashboard kreator/kurator, editor, verifikasi blockchain, auth + role, wallet
 - [x] E2E browser 49/49 (alur sukses, kegagalan wallet, mobile, konsol bersih)
+- [x] Wallet fail-closed saat chain ID/config/role tidak dapat diverifikasi; validasi chain dan akun sebelum mint
+- [x] NFT MetaMask hanya ditawarkan pada wallet pemilik di jaringan yang sesuai; tidak memicu prompt pada wallet kurator untuk aset kreator
+- [x] 7 tes wallet frontend + production build (audit 2026-11-24)
 - [ ] Audit aksesibilitas otomatis (axe/Lighthouse)
 - [ ] Uji dengan MetaMask asli
 
@@ -97,4 +100,4 @@
 
 ---
 
-Diperbarui: 2026-11-22 (sesi Antigravity di Windows — seluruh tes lokal 100% lulus diverifikasi)
+Diperbarui: 2026-11-24 (audit workspace dan perbaikan wallet; status test saat ini di `TESTING_REPORT.md`)

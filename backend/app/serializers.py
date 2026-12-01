@@ -48,14 +48,24 @@ def image_out(img) -> dict:
 
 
 def prediction_out(p: AIPrediction) -> dict:
+    probabilities = p.probabilities or {}
+    details = p.details or {}
+    candidate_slug = details.get("category_candidate") or (max(probabilities, key=probabilities.get) if probabilities else p.predicted_slug)
+    status = (
+        "unverified" if p.service_mode == "synthetic_test"
+        else details.get("status") or ("uncertain" if p.predicted_slug is None else "classified")
+    )
     return {
         "id": p.id,
         "image_id": p.image_id,
         "model_kind": p.model_kind,
         "model_version": p.model_version,
         "predicted_slug": p.predicted_slug,
+        "candidate_slug": candidate_slug,
+        "status": status,
         "confidence": p.confidence,
-        "probabilities": p.probabilities,
+        "probabilities": probabilities,
+        "analysis": details or None,
         "preprocess_ms": p.preprocess_ms,
         "inference_ms": p.inference_ms,
         "service_mode": p.service_mode,
@@ -165,6 +175,7 @@ def dish_detail(d: Dish, viewer: User | None, full: bool = False) -> dict:
                         "kind": t.kind,
                         "status": t.status,
                         "tx_hash": t.tx_hash,
+                        "chain_id": t.chain_id,
                         "gas_used": t.gas_used,
                         "error": t.error,
                         "created_at": t.created_at.isoformat(),

@@ -20,6 +20,7 @@ AI_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = AI_ROOT.parent
 IMG_SIZE = 224
 RESIZE_SHORT = 256
+DEFAULT_CONFIDENCE_THRESHOLD = 0.65
 VALID_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 SPLITS = ("train", "val", "test")
 
@@ -138,6 +139,46 @@ def read_splits(paths: Paths, which: tuple[str, ...]):
 
 def class_counts(df, slugs):
     return {s: int((df["label"] == s).sum()) for s in slugs}
+
+
+def dataset_provenance(df) -> dict:
+    sources = sorted({str(source).strip() for source in df.get("source", []) if str(source).strip()})
+    synthetic = any(is_synthetic_source(source) for source in sources)
+    return {"dataset_sources": sources, "contains_synthetic_data": synthetic}
+
+
+def is_synthetic_source(source: str) -> bool:
+    normalized = str(source).strip().upper().replace("_", "-").replace(" ", "-")
+    return (
+        "SINTETIS" in normalized
+        or "SYNTHETIC" in normalized
+        or normalized in {"SMOKE", "SMOKE-TEST"}
+        or normalized.startswith("SMOKE-")
+        or normalized.endswith("-SMOKE")
+        or "SMOKE-TEST" in normalized
+    )
+
+
+def prediction_from_probabilities(probabilities, slugs, threshold=DEFAULT_CONFIDENCE_THRESHOLD) -> dict:
+    probs = np.asarray(probabilities, dtype=np.float64).reshape(-1)
+    if len(probs) != len(slugs) or not slugs:
+        raise ValueError("Jumlah probabilitas harus sama dengan jumlah kelas.")
+    if not np.isfinite(probs).all():
+        raise ValueError("Probabilitas harus berupa angka finite.")
+    if not 0.0 <= float(threshold) <= 1.0:
+        raise ValueError("Confidence threshold harus berada pada rentang 0 sampai 1.")
+
+    i = int(np.argmax(probs))
+    confidence = float(probs[i])
+    accepted = confidence >= float(threshold)
+    return {
+        "label": slugs[i] if accepted else None,
+        "candidate_label": slugs[i],
+        "status": "classified" if accepted else "uncertain",
+        "confidence": confidence,
+        "confidence_threshold": float(threshold),
+        "probabilities": {slug: float(probs[k]) for k, slug in enumerate(slugs)},
+    }
 
 
 def now_iso() -> str:

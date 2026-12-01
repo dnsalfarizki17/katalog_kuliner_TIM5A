@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview --port 5173" },
+  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview --port 5173", "test": "node --test tests/wallet.test.js" },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.1.0",
     "@fontsource-variable/source-serif-4": "^5.1.0",

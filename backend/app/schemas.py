@@ -3,7 +3,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
+from email_validator import EmailNotValidError, validate_email
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from .config import get_settings
 
 ETH_ADDR_LEN = 42
 
@@ -21,8 +24,22 @@ class RegisterIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: EmailStr
+    email: str
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, value: str) -> str:
+        domain = value.rsplit("@", 1)[-1].lower()
+        allow_test_domain = domain.endswith(".test") and not get_settings().is_production
+        try:
+            return validate_email(
+                value,
+                check_deliverability=False,
+                test_environment=allow_test_domain,
+            ).normalized
+        except EmailNotValidError as exc:
+            raise ValueError(str(exc)) from exc
 
 
 class UserOut(ORM):

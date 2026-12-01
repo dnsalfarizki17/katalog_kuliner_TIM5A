@@ -92,7 +92,8 @@ input:focus, textarea:focus, select:focus { border-color: var(--ink); }
 .hero p.lead { font-size: 1.2rem; max-width: 46ch; }
 .strips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; height: min(52vh, 440px); animation: unfurl .9s cubic-bezier(.2,.7,.2,1) both; }
 .strip { position: relative; overflow: hidden; border-radius: 3px; background: var(--line); display: block; }
-.strip img { width: 100%; height: 100%; object-fit: cover; }
+.strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.strip div[role="img"] { width: 100%; height: 100%; display: block; }
 .strip .tag { position: absolute; left: 6px; bottom: 6px; background: #fff; font-size: .75rem; font-weight: 700; padding: .05rem .45rem; border-radius: 3px; }
 .strips-empty { height: 300px; border: 2px dashed var(--line); border-radius: 6px; display: grid; place-items: center; padding: 1.5rem; text-align: center; color: var(--ink-soft); }
 @keyframes unfurl { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -102,11 +103,12 @@ input:focus, textarea:focus, select:focus { border-color: var(--ink); }
 /* ---- gallery ---- */
 .section { padding: 2.5rem 0; }
 .grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.dish-card { text-decoration: none; display: block; background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; overflow: hidden; }
+.dish-card { text-decoration: none; display: flex; flex-direction: column; height: 100%; background: var(--card); border: 1.5px solid var(--line); border-radius: 4px; overflow: hidden; }
 .dish-card:hover { border-color: var(--ink); }
-.dish-card .ph { aspect-ratio: 4 / 3; background: var(--line); }
-.dish-card .ph img { width: 100%; height: 100%; object-fit: cover; }
-.dish-card .body { padding: .8rem .9rem 1rem; }
+.dish-card .ph { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; flex: 0 0 auto; background: var(--line); }
+.dish-card .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.dish-card .ph div[role="img"] { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dish-card .body { display: flex; flex-direction: column; flex: 1; padding: .9rem 1rem 1.05rem; }
 .dish-card .cat { font-size: .85rem; color: var(--ink-soft); }
 .catalog-no { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .8rem; background: var(--kunyit-soft); border-radius: 3px; padding: .05rem .4rem; }
 .filters { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.25rem; }
@@ -159,3 +161,15 @@ table.tbl td { padding: .6rem .5rem; border-bottom: 1px solid var(--line); verti
 .auth-box { max-width: 440px; margin: 3rem auto; }
 .repeater { border: 1.5px dashed var(--line); border-radius: 6px; padding: .8rem; margin-bottom: .8rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- wallet integration ---- */
+.wallet-widget { display: inline-flex; align-items: center; }
+.wallet-btn { background: #f6851b; border-color: #e2761b; color: #fff; }
+.wallet-btn:hover:not(:disabled) { background: #e2761b; }
+.wallet-connected-btn { border-color: var(--line); background: #fff; }
+.wallet-connected-btn:hover:not(:disabled) { background: var(--paper); border-color: var(--ink); }
+.wallet-dropdown { animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+.wallet-pill { border: none; font-family: inherit; }
+.modal-backdrop { animation: fadeIn 0.15s ease-out; }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }

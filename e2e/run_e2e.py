@@ -67,8 +67,11 @@ WALLET_SHIM = """
 (() => {
   const acct = () => localStorage.getItem('__acct');
   const mode = () => localStorage.getItem('__mode') || 'ok';
+  const listeners = {};
   window.ethereum = {
     isE2EShim: true,
+    on: (evt, cb) => { listeners[evt] = listeners[evt] || []; listeners[evt].push(cb); },
+    removeListener: (evt, cb) => { listeners[evt] = (listeners[evt] || []).filter(x => x !== cb); },
     request: async ({ method, params }) => {
       params = params || [];
       if (method === 'eth_requestAccounts' || method === 'eth_accounts') {
@@ -162,6 +165,19 @@ def run():
         expect(page.get_by_role("heading", name=__import__("re").compile(r"Setiap hidangan punya asal.usulnya"))).to_be_visible()
         page.wait_for_selector("[data-testid=dish-card]")
         check("Landing menampilkan koleksi DEMO berlabel", page.locator("[data-testid=dish-card]").count() >= 6 and page.get_by_text("DEMO").first.is_visible())
+        # Verifikasi navbar MetaMask
+        btn_w = page.locator(".wallet-btn")
+        check("Navbar menampilkan tombol Hubungkan Wallet", btn_w.is_visible())
+        set_wallet(CREATOR_ACCT)
+        btn_w.click()
+        page.wait_for_timeout(600)
+        check("Navbar menampilkan alamat wallet setelah terhubung", page.locator(".wallet-connected-btn").is_visible())
+        page.locator(".wallet-connected-btn").click()
+        page.wait_for_timeout(400)
+        check("Dropdown wallet menampilkan opsi Putuskan", page.get_by_role("button", name="Putuskan Wallet").is_visible())
+        page.get_by_role("button", name="Putuskan Wallet").click()
+        page.wait_for_timeout(400)
+        check("Wallet berhasil diputuskan dari navbar", page.locator(".wallet-btn").is_visible())
         page.wait_for_timeout(1300)
         shot("01-landing")
         page.goto(f"{BASE}/galeri")

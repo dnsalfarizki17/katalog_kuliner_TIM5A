@@ -140,9 +140,79 @@ class OpenAICompatibleProvider:
             raise LLMError(f"Layanan LLM gagal ({type(e).__name__}).") from e
 
 
+class OfflineTemplateProvider:
+    """Penyusun narasi otomatis berbasis templat faktual luring (tanpa perlu API key).
+    Menaati seluruh prinsip grounded generation: hanya merangkai fakta dan sumber katalog yang diinput."""
+    name = "offline_template"
+
+    def complete(self, system: str, messages: list[dict], max_tokens: int) -> tuple[str, str]:
+        full_text = "\n".join(m.get("content", "") for m in messages)
+        m = re.search(r"<fakta_katalog>(.*?)</fakta_katalog>", full_text, re.DOTALL)
+        if not m:
+            return "Narasi kuliner disusun berdasarkan catatan terverifikasi pada katalog.", "editorial-template-v1"
+
+        ctx_str = m.group(1).strip()
+        lines = [line.strip() for line in ctx_str.splitlines() if line.strip()]
+
+        name = "Hidangan ini"
+        origin = ""
+        category = ""
+        facts = []
+
+        for l in lines:
+            if l.startswith("Nama hidangan:"):
+                name = l.replace("Nama hidangan:", "").strip()
+            elif l.startswith("Asal daerah:"):
+                origin = l.replace("Asal daerah:", "").strip()
+            elif l.startswith("Kategori:"):
+                category = l.replace("Kategori:", "").strip()
+            elif l.startswith("Fakta "):
+                content = re.sub(r"Fakta \d+\s*\[(.*?)\]:\s*", "", l)
+                content = re.sub(r"\s*\(sumber:.*?\)\s*$", "", content).strip()
+                if content:
+                    facts.append(content)
+
+        last_user = messages[-1]["content"] if messages else ""
+        instruction = ""
+        if "Arahan:" in last_user:
+            instruction = last_user.split("Arahan:", 1)[1].strip()
+
+        is_brief = any(w in instruction.lower() for w in ("singkat", "ringkas", "pendek"))
+
+        p1_parts = [f"{name} merupakan salah satu hidangan kuliner tradisional khas"]
+        if origin:
+            p1_parts.append(f"yang berakar dari daerah {origin}.")
+        else:
+            p1_parts.append("yang terdokumentasikan dalam katalog kuliner lokal.")
+        if category:
+            p1_parts.append(f"Hidangan ini termasuk dalam kategori {category}.")
+        p1 = " ".join(p1_parts)
+
+        if facts:
+            fact_sentences = []
+            for f in facts:
+                clean_f = f.rstrip(".")
+                if clean_f.startswith(("Menggunakan", "Terbuat", "Memiliki", "Disajikan", "Bahan", "Ciri")):
+                    fact_sentences.append(f"{clean_f}.")
+                else:
+                    fact_sentences.append(f"Ciri khasnya meliputi {clean_f.lower()}.")
+            p2 = " ".join(fact_sentences)
+        else:
+            p2 = "Keistimewaan sajian ini tercermin dari keaslian cara penyajian dan resep turun-temurun."
+
+        p3 = f"Sebagai warisan budaya kuliner, {name} merepresentasikan kearifan lokal yang penting untuk terus dilestarikan dan dicatat dalam khazanah pengetahuan masyarakat."
+
+        if is_brief:
+            return f"{p1} {p2}", "editorial-template-v1"
+
+        return f"{p1}\n\n{p2}\n\n{p3}", "editorial-template-v1"
+
+
 def get_provider() -> Provider:
     s = get_settings()
     p = s.llm_provider.lower()
+    if p in ("offline", "offline_template", "local", "template"):
+        return OfflineTemplateProvider()
     if p in ("", "none"):
         raise LLMNotConfigured("Fitur LLM belum dikonfigurasi. Atur LLM_PROVIDER, LLM_MODEL, dan LLM_API_KEY pada .env (lihat .env.example).")
     if not s.llm_api_key or not s.llm_model:

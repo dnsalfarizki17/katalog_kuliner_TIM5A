@@ -46,5 +46,33 @@ Skrip menolak deploy ke jaringan publik tanpa `CONFIRM_REAL_NETWORK_DEPLOY=yes`.
 ## Integrasi dengan aplikasi
 Backend membaca (read-only via web3.py) receipt dan event setelah kurator mengirim `tx_hash`, dan menolak bila: chainId RPC berbeda, tujuan bukan kontrak katalog, status 0 (revert), event `WorkMinted` tidak ada, atau `workId`/`creator`/`tokenURI` tidak cocok dengan yang disiapkan. Status `published` hanya setelah semua cocok (uji: `backend/tests/test_chain_e2e.py`, `e2e/run_e2e.py`).
 
+Halaman verifikasi membaca `contract_address`, `chain_id`, dan `token_id` yang tersimpan pada aset, bukan alamat deployment terbaru. Pembacaan memeriksa bytecode dan melaporkan revert asli (termasuk `WorkNotFound(tokenId)`) agar perbedaan jaringan, alamat deployment, dan token yang tidak ada dapat dibedakan. Deploy ulang atau mint ulang tidak pernah dilakukan otomatis; node Hardhat yang di-reset harus dipulihkan secara eksplisit setelah aset dan chain diverifikasi.
+
+## Integrasi MetaMask Wallet (Frontend & Antarmuka Pengguna)
+Aplikasi web menyediakan antarmuka Web3 terpadu berbasis MetaMask (EIP-1193 + ethers.js v6):
+1. **Navbar Wallet Widget (`frontend/src/WalletButton.jsx` & `WalletContext.jsx`)**:
+   - Tombol "Hubungkan Wallet" dengan ikon MetaMask.
+   - Deteksi otomatis ketersediaan ekstensi (modal panduan instalasi jika belum terpasang).
+   - Penyingkatan alamat dompet (`0x1234…5678`) dan indikator status koneksi (Connected / Not Connected).
+   - Sinkronisasi reaktif multi-halaman via React Context terhadap event `accountsChanged`, `chainChanged`, dan `disconnect`.
+   - Opsi "Putuskan Wallet" pada dropdown profil dompet.
+2. **Pemeriksaan Otorisasi On-Chain (`CURATOR_ROLE`)**:
+   - Membaca hak akses langsung dari Smart Contract (`contract.hasRole(CURATOR_ROLE, activeAddress)`).
+   - Menampilkan badge otorisasi kurator secara visual pada navbar dan halaman peninjauan kurator (`/kurator/karya/:id`).
+   - Mencegah akun non-kurator memicu transaksi minting di antarmuka.
+3. **Dukungan Multi-Jaringan**:
+   - Hardhat Local (Chain ID `31337` / `0x7a69`).
+   - Sepolia Testnet (Chain ID `11155111` / `0xaa36a7`).
+   - Deteksi jaringan otomatis dengan tombol peralihan (`wallet_switchEthereumChain` / `wallet_addEthereumChain`).
+   - Sebelum mengirim transaksi, chain ID aktif dibaca ulang dan harus sama persis dengan chain ID kontrak; kegagalan membaca chain ID tidak dianggap sebagai koneksi lokal.
+4. **Tautan Penjelajah Blok (Block Explorer)**:
+   - Menyediakan tautan langsung ke Etherscan Sepolia (`https://sepolia.etherscan.io/tx/<txHash>`) pada halaman detail karya dan verifikasi publik ketika berjalan di jaringan Sepolia.
+5. **Penambahan NFT ke MetaMask**:
+   - Setelah mint terkonfirmasi, token dikirim ke alamat kreator. Karena `wallet_watchAsset` hanya dapat dipanggil dari browser pemilik wallet yang sedang aktif, aplikasi tidak memicu prompt pada wallet kurator untuk NFT milik kreator. Pemilik dapat membuka halaman verifikasi dari wallet-nya untuk mengajukan ERC-721 memakai alamat kontrak dan token ID.
+   - Fitur NFT `wallet_watchAsset` bersifat eksperimental dan saat ini hanya tersedia pada ekstensi MetaMask, bukan aplikasi mobile. Pengguna tetap perlu menyetujui prompt; keberhasilan pemanggilan tidak menjamin wallet sudah menampilkan atau benar-benar menambahkan aset. NFT tidak akan diperlakukan sebagai token ERC-20.
+6. **Pemulihan jaringan lokal**:
+   - Node Hardhat bersifat sementara; setelah node di-reset, deployment baru dapat memakai kembali alamat kontrak dan token ID yang sama. Saat transaksi baru terverifikasi, backend menandai bukti aset lokal yang bertabrakan sebagai usang dan mempertahankan riwayat transaksinya.
+   - Pemulihan transaksi yang tidak ditemukan hanya tersedia pada Hardhat lokal setelah hash dicek ulang dan kontrak memastikan ID karya belum terbit. Konflik pada Sepolia/jaringan publik tidak dihapus otomatis dan memerlukan rekonsiliasi admin.
+
 ## Batas klaim
 Token merekam kepemilikan edisi digital dan rujukan metadata. Token tidak otomatis membuktikan hak cipta, keaslian seluruh isi, atau kepemilikan resep.

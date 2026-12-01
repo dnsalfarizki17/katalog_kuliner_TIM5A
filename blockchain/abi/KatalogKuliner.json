@@ -164,6 +164,22 @@
     "inputs": [
       {
         "internalType": "uint256",
+        "name": "startingId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "currentNextTokenId",
+        "type": "uint256"
+      }
+    ],
+    "name": "InvalidStartingTokenId",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
         "name": "length",
         "type": "uint256"
       }
@@ -640,6 +656,19 @@
   {
     "inputs": [
       {
+        "internalType": "uint256",
+        "name": "startingId",
+        "type": "uint256"
+      }
+    ],
+    "name": "initStartingTokenId",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "address",
         "name": "owner",
         "type": "address"
@@ -717,6 +746,19 @@
         "internalType": "string",
         "name": "",
         "type": "string"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "nextTokenId",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
@@ -919,6 +961,19 @@
   {
     "inputs": [],
     "name": "totalIssued",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalSupply",
     "outputs": [
       {
         "internalType": "uint256",

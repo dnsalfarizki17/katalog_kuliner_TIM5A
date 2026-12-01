@@ -31,9 +31,16 @@ export async function api(path, { method = "GET", body, form, auth = true } = {}
 }
 
 // Gambar draf memerlukan Authorization, sehingga diambil sebagai blob.
+// Jika token di browser sudah kedaluwarsa/tidak valid pada gambar publik, coba ulang tanpa Authorization.
 export async function fetchImageBlobUrl(url) {
   const t = getToken();
-  const res = await fetch(url, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
+  let res = await fetch(url, {
+    headers: t ? { Authorization: `Bearer ${t}` } : {},
+    cache: "no-store",
+  });
+  if (!res.ok && t) {
+    res = await fetch(url, { cache: "no-store" });
+  }
   if (!res.ok) throw new ApiError(res.status, "Gambar tidak dapat dimuat.");
   return URL.createObjectURL(await res.blob());
 }

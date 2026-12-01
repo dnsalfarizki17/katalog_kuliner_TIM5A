@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -19,6 +19,16 @@ class Settings(BaseSettings):
     app_env: str = "development"  # development | production
     database_url: str = f"sqlite:///{BACKEND_ROOT / 'katalog.db'}"
     storage_dir: Path = BACKEND_ROOT / "storage"
+
+    @field_validator("storage_dir", mode="after")
+    @classmethod
+    def _resolve_storage_dir(cls, v: Path) -> Path:
+        if not v.is_absolute():
+            v_str = str(v).replace("\\", "/")
+            if v_str.startswith("./backend") or v_str.startswith("backend"):
+                return (REPO_ROOT / v).resolve()
+            return (BACKEND_ROOT / v).resolve()
+        return v
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # Autentikasi
@@ -50,6 +60,7 @@ class Settings(BaseSettings):
     ipfs_pinata_api_url: str = "https://api.pinata.cloud"
     ipfs_gateway_url: str = "https://ipfs.io/ipfs/"
     ipfs_timeout: float = 60.0
+    public_base_url: str = "http://127.0.0.1:8000"
 
     # Blockchain (hanya BACA; backend tidak pernah memegang private key)
     chain_rpc_url: str = "http://127.0.0.1:8545"
@@ -59,6 +70,8 @@ class Settings(BaseSettings):
     explorer_tx_url: Optional[str] = None  # mis. https://sepolia.etherscan.io/tx/
     explorer_address_url: Optional[str] = None
     chain_tx_wait_blocks: int = 1
+    required_creator_wallet: Optional[str] = None
+    required_curator_wallet: Optional[str] = None
 
     @property
     def is_production(self) -> bool:

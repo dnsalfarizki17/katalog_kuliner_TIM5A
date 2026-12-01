@@ -112,6 +112,9 @@ def test_dataset_report_filled_from_real_files_and_marks_unknowns(crossclass):
     assert r.returncode == 0, r.stdout + r.stderr
     txt = (crossclass / "DATASET_REPORT.md").read_text()
     assert "TERPENUHI" in txt and "[DIISI KELOMPOK]" in txt and "SINTETIS-SMOKE" in txt
+    rep = json.loads((crossclass / "dataset_report.json").read_text())
+    assert rep["status"] == "synthetic_smoke" and rep["contains_synthetic_data"] is True
+    assert "bukan foto kuliner nyata" in txt
     assert "yang tersebar di >1 split: **0**" in txt
     # manifest diubah setelah split -> laporan memperingatkan
     m = pd.read_csv(crossclass / "manifest.csv")

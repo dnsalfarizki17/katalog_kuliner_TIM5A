@@ -4,6 +4,19 @@
 >
 > Label **[Handover Claude]** = dilaporkan dari sesi Claude sebelumnya. Label **[Diverifikasi Antigravity]** = dikonfirmasi ulang dengan membaca file kode sumber di sesi ini.
 
+## 1a. Audit ulang workspace (2026-11-24)
+
+| Suite | Hasil yang dijalankan pada sesi ini |
+|---|---|
+| Smart Contract | **28/28 lulus** di Hardhat lokal |
+| Frontend wallet | **7/7 lulus** untuk chain ID, perpindahan jaringan, pengecekan role sebelum mint, dan watchAsset |
+| Frontend build | Sukses (`vite build`, 197 modules) |
+| Backend | Tidak berjalan: `fastapi` tidak tersedia pada interpreter aktif |
+| AI | 11 lulus, 3 gagal, 6 error; tes CNN/evaluasi terhambat `torch` tidak tersedia |
+| Sepolia / MetaMask asli / IPFS publik | Tidak diuji dan tidak ada transaksi/panggilan Sepolia |
+
+Angka AI/backend di bawah ini merupakan baseline terdahulu, bukan hasil run sesi ini. Tes AI yang gagal karena modul hilang tidak membuktikan kegagalan fungsional pipeline.
+
 ---
 
 ## 1. Ringkasan Eksekusi Tes
@@ -195,7 +208,7 @@
 | 8 | **Audit aksesibilitas otomatis** | ❌ Belum dilakukan | Audit axe/Lighthouse belum dijalankan. |
 | 9 | **Uji lintas browser** | ❌ Belum dilakukan | E2E hanya diuji di Chromium. Firefox dan Safari belum. |
 | 10 | **Uji beban & penetrasi keamanan** | ❌ Belum dilakukan | Tidak ada uji beban atau security penetration testing. |
-| 11 | **Dataset & model nyata** | ❌ Menunggu kelompok | Kategori hidangan di `categories.json` masih `provisional: true`. Pelatihan CNN/SVM menunggu dataset ≥30 sampel uji, ≥10 per kelas, dan persetujuan kategori final (3 kelas). |
+| 11 | **Dataset & model nyata** | ❌ Menunggu kelompok | Kategori sudah final (`provisional: false`), tetapi dataset kuliner nyata belum ada. Pelatihan CNN/SVM menunggu data berizin dan test set minimal ≥10 sampel per kelas. |
 | 12 | **Reproduce tes di lingkungan baru** | ❌ Belum dilakukan | Angka-angka di laporan ini belum direproduksi ulang di Antigravity. Node.js & Python tidak tersedia di sandbox. |
 
 ---
@@ -204,7 +217,6 @@
 
 | Item | Dibutuhkan untuk |
 |---|---|
-| 3 kategori hidangan final (menggantikan `provisional: true`) | Pelatihan model nyata, evaluasi nyata |
 | Dataset kuliner ≥30 sampel uji per kelas, berlabel, berlisensi | Pelatihan & evaluasi CNN/SVM |
 | Bobot pralatih (pretrained weights) untuk eksperimen frozen | Eksperimen frozen vs fine-tune yang bermakna |
 | API key LLM (Anthropic / OpenAI-compatible) | Menjalankan 10 skenario LLM ke layanan nyata |

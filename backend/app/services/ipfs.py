@@ -106,7 +106,18 @@ def fetch_bytes(cid: str) -> bytes:
     if s.ipfs_provider.lower() == "local":
         p = _local_dir() / cid
         if not p.exists():
-            raise IPFSUnavailable("CID tidak ditemukan pada penyimpanan lokal.")
+            from ..config import BACKEND_ROOT, REPO_ROOT
+            for alt_base in (
+                BACKEND_ROOT / "backend" / "storage" / "ipfs-local",
+                REPO_ROOT / "backend" / "storage" / "ipfs-local",
+                BACKEND_ROOT / "storage" / "ipfs-local",
+            ):
+                alt_file = alt_base / cid
+                if alt_file.exists():
+                    p = alt_file
+                    break
+            else:
+                raise IPFSUnavailable("CID tidak ditemukan pada penyimpanan lokal.")
         return p.read_bytes()
     try:
         r = httpx.get(f"{s.ipfs_gateway_url.rstrip('/')}/{cid}", timeout=s.ipfs_timeout, follow_redirects=True)

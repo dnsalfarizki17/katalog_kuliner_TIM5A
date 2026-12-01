@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import add_path_args, load_class_slugs, now_iso, paths_from, sha256_file  # noqa: E402
+from common import add_path_args, is_synthetic_source, load_class_slugs, now_iso, paths_from, sha256_file  # noqa: E402
 
 TBD = "**[DIISI KELOMPOK]**"
 
@@ -43,6 +43,8 @@ def build_report_data(paths) -> tuple[str, dict]:
 
     has_audit = paths.audit_report.exists()
     audit = json.loads(paths.audit_report.read_text(encoding="utf-8")) if has_audit else {}
+    sources = audit.get("sources", [])
+    contains_synthetic = any(is_synthetic_source(source) for source in sources)
     has_splits = paths.splits.exists() and paths.split_meta.exists()
     meta = json.loads(paths.split_meta.read_text(encoding="utf-8")) if has_splits else {}
     sp = pd.read_csv(paths.splits) if has_splits else pd.DataFrame()
@@ -111,6 +113,8 @@ def build_report_data(paths) -> tuple[str, dict]:
         stale.append("splits.csv tidak sama dengan yang tercatat di split_meta.json")
 
     L = [f"# Laporan Dataset — dibuat otomatis {now_iso()}", ""]
+    if contains_synthetic:
+        L += ["> **PERINGATAN: dataset hanya berisi data sintetis/SMOKE, bukan foto kuliner nyata; metriknya tidak mewakili kemampuan pengenalan makanan.**", ""]
     if stale:
         L += ["> **PERINGATAN: laporan tidak konsisten — " + "; ".join(stale) + ". Jalankan ulang make_splits.py.**", ""]
     if audit.get("manifest_only"):
@@ -119,7 +123,7 @@ def build_report_data(paths) -> tuple[str, dict]:
         L += ["> **PERINGATAN: kategori masih bertanda sementara (provisional) di config/categories.json.**", ""]
     
     L += ["## 1. Kategori dan sumber", "", table([(c["slug"], c.get("name", "")) for c in cats["categories"]], ["Slug kelas", "Nama"]), "",
-          f"- Sumber (kolom `source`): {', '.join(audit.get('sources', [])) or '-'}",
+          f"- Sumber (kolom `source`): {', '.join(sources) or '-'}",
           f"- Lisensi yang muncul: {', '.join(audit.get('licenses', [])) or '-'}",
           f"- Cara pengumpulan data / persetujuan kontributor: {TBD}", ""]
     L += ["## 2. Jumlah per kelas dan per split", ""]
@@ -162,11 +166,12 @@ def build_report_data(paths) -> tuple[str, dict]:
 
     rep_json = {
         "generated_at": now_iso(),
-        "status": "split_ready",
+        "status": "synthetic_smoke" if contains_synthetic else "split_ready",
+        "contains_synthetic_data": contains_synthetic,
         "total_photos": len(mf),
         "classes": slugs,
         "per_class": per_class_counts,
-        "sources": audit.get("sources", []),
+        "sources": sources,
         "licenses": audit.get("licenses", []),
         "n_groups": meta.get("n_groups", 0),
         "exact_duplicates": len(audit.get("exact_duplicate_sets", [])),

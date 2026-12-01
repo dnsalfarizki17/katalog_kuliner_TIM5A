@@ -167,22 +167,44 @@ def delete_image(dish_id: int, image_id: int, user: User = Depends(require_creat
 # ---------- AI klasifikasi ----------
 def run_classification(db: Session, d: Dish, image: DishImage) -> list[AIPrediction]:
     path = get_settings().storage_dir / "images" / image.filename
+    if not path.exists():
+        from ..config import BACKEND_ROOT, REPO_ROOT
+        for alt_base in (
+            BACKEND_ROOT / "backend" / "storage",
+            REPO_ROOT / "backend" / "storage",
+            BACKEND_ROOT / "storage",
+        ):
+            alt_file = alt_base / "images" / image.filename
+            if alt_file.exists():
+                path = alt_file
+                break
     try:
         data = path.read_bytes()
     except FileNotFoundError:
         raise HTTPException(410, "Berkas foto hilang dari penyimpanan.")
     try:
-        res = ai_client.classify(data, image.filename)
+        res = ai_client.classify(data, image.filename, image.mime)
+    except ai_client.AIRateLimited as e:
+        raise HTTPException(429, {"code": "ai_rate_limited", "message": str(e)})
     except ai_client.AIUnavailable as e:
-        raise HTTPException(503, {"code": "ai_unavailable", "message": str(e)})
+        # Propagate the original HTTP status when it's a 4xx client error
+        # (e.g. 403 from invalid/misconfigured API key) so the UI can show it.
+        msg = str(e)
+        code = 503
+        for c in (403, 401, 400):
+            if f"HTTP {c}" in msg:
+                code = c
+                break
+        raise HTTPException(code, {"code": "ai_unavailable", "message": msg})
     out = []
-    for kind in ("cnn", "svm"):
+    for kind in ("gemini", "cnn", "svm"):
         r = res.get(kind)
         if not r:
             continue
         p = AIPrediction(
             dish_id=d.id, image_id=image.id, model_kind=kind, model_version=r.get("model_version"),
             predicted_slug=r.get("label"), confidence=r.get("confidence"), probabilities=r.get("probabilities"),
+            details=r.get("analysis"),
             preprocess_ms=res.get("preprocess_ms"), inference_ms=r.get("inference_ms"), service_mode=res.get("mode", "real"),
         )
         db.add(p)
@@ -309,6 +331,10 @@ def _validate_submission(d: Dish, creator: User) -> list[str]:
         errs.append("Isi identitas kontributor.")
     if not creator.wallet_verified_at:
         errs.append("Hubungkan dan verifikasi wallet kreator (penerima token) terlebih dahulu.")
+    else:
+        req_creator = get_settings().required_creator_wallet
+        if req_creator and (not creator.wallet_address or creator.wallet_address.lower() != req_creator.lower()):
+            errs.append(f"Wallet kreator harus menggunakan alamat {req_creator}.")
     return errs
 
 

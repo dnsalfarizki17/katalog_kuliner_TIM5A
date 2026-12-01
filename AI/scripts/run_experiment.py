@@ -21,7 +21,7 @@ from common import add_path_args, dump_json, now_iso, paths_from  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     add_path_args(ap)
-    ap.add_argument("--arch", default="resnet18", choices=["resnet18", "mobilenet_v3_small"])
+    ap.add_argument("--arch", default="resnet18", choices=["resnet18", "mobilenet_v3_small", "mobilenet_v2", "efficientnet_b0"])
     ap.add_argument("--weights-path", type=Path, required=True)
     ap.add_argument("--weights-source", required=True)
     ap.add_argument("--norm", choices=["train", "imagenet"], default="train", help="diteruskan ke train_cnn.py untuk KEDUA lengan")

@@ -3,19 +3,25 @@
 ## Status jujur
 | Bagian | Kode | Dijalankan pada data nyata |
 |---|---|---|
-| Audit dataset, split berbasis grup, preprocessing | selesai, 11 tes | **belum** — tidak ada dataset foto kuliner di repositori |
-| CNN (train/val/checkpoint/inferensi) | selesai | **belum dilatih pada data nyata** |
-| SVM (HSV + GLCM) | selesai | **belum dilatih pada data nyata** |
-| Evaluasi + eksperimen frozen vs fine-tuned | selesai | **tidak ada angka evaluasi**; seluruh angka akan berasal dari eksperimen nyata |
+| Deteksi makanan Gemini Vision (`gemini-2.5-flash`) | terintegrasi dengan structured output dan validasi gambar | **belum diuji live** karena `GEMINI_API_KEY` belum dikonfigurasi |
+| CNN/SVM: audit dataset, split, training, dan evaluasi | tersedia sebagai pipeline eksperimen/legacy | **belum dilatih pada foto kuliner nyata**; tidak dimuat oleh service inference |
 | LLM + 10 skenario | selesai (runner + guardrail) | **belum dijalankan**: belum ada API key/penyedia yang disahkan |
-Tes pipeline memakai data SINTETIS berlabel SMOKE (bentuk dan warna acak). Angka dari data itu hanya membuktikan kode berjalan dan **tidak dilaporkan sebagai hasil**.
+Tes pipeline CNN/SVM memakai data SINTETIS berlabel SMOKE (bentuk dan warna acak). Angka dari data itu hanya membuktikan kode legacy berjalan dan **tidak dilaporkan sebagai hasil**.
 
-## Prasyarat yang harus dipenuhi kelompok
-1. ~~Menetapkan tiga kategori di `config/categories.json`~~ → **SELESAI (22 Nov 2026)**: Tiga kategori resmi telah dikunci (Class 0: `nasi-kuning-samarinda`, Class 1: `ayam-cincane`, Class 2: `amplang-samarinda`) dengan `provisional: false`.
-2. Mengumpulkan foto berizin: `AI/dataset/raw/<slug>/*.jpg` + `AI/dataset/manifest.csv` dengan kolom `filepath,label,group_id,source,license,contributor,notes`. `group_id` = objek/sesi/sumber yang sama (satu hidangan yang difoto berkali-kali = satu grup). Disarankan minimal ±15 grup per kelas agar test ≥10 sampel/kelas tanpa kebocoran. Detail panduan ada di `AI/dataset/README.md`.
-3. Bobot pralatih (opsional, untuk frozen/fine-tune): unduh sendiri di mesin berinternet (lingkungan pengembangan ini memblokir pytorch.org/huggingface), catat sumber/versi/lisensi dengan `--weights-source`.
+## Prasyarat klasifikasi foto
+1. Isi `GEMINI_API_KEY` di `.env` lokal. Key berawalan `AQ.` mengaktifkan Vertex AI Express Mode tanpa project/location; key `AIza` memakai Gemini API standar. Jangan commit atau membagikan key.
+2. Service tidak memerlukan dataset foto, checkpoint CNN, maupun training lokal. Foto yang diklasifikasikan dikirim ke layanan Google Gemini.
+3. Tiga kategori katalog tetap ditetapkan di `config/categories.json` (`provisional: false`); klasifikasi yang tidak cocok dengan tiga kategori tidak dipaksakan ke salah satu slug.
 
-## Alur perintah (dari root repositori, `.venv` aktif)
+## Menjalankan AI service
+Jalankan dari root repositori dengan virtual environment aktif dan `.env` berisi key:
+```
+uvicorn service.app:app --app-dir AI --port 8100
+```
+`GET /health` dan `GET /status` mengembalikan kontrak readiness Gemini yang sama; tanpa key, statusnya `not_configured` dan `legacy_models_loaded: false`. `status: ok` memastikan client/schema terinisialisasi; `api_verified` baru bernilai true setelah inferensi provider sukses. Error provider terakhir membuat status `degraded` dan tetap dapat dicoba ulang. `POST /classify` menerima multipart `file`. Endpoint mengembalikan analisis terstruktur (`is_food`, `food_name`, `confidence`, `description`, `estimated_calories`) dan saran slug kategori bila cocok.
+
+## Pipeline dataset CNN/SVM (eksperimen legacy, bukan jalur inference)
+Perintah berikut hanya untuk eksperimen/training terpisah; hasilnya tidak dimuat oleh service Gemini:
 ```
 python AI/scripts/audit_dataset.py          # periksa berkas, duplikat, label, metadata -> dataset/audit_report.json
 python AI/scripts/make_splits.py            # split grup-aware + mean/std dari TRAIN -> splits.csv, models/preprocess.json
@@ -23,7 +29,6 @@ python AI/scripts/train_svm.py              # -> models/svm.joblib
 python AI/scripts/train_cnn.py --arch small_cnn --mode scratch --epochs 30        # -> models/cnn.pt
 python AI/scripts/run_experiment.py --arch resnet18 --weights-path W.pth --weights-source "..."   # frozen vs finetune
 python AI/scripts/evaluate.py --cnn cnn=AI/models/cnn.pt --svm AI/models/svm.joblib   # satu-satunya yang membaca test
-uvicorn service.app:app --app-dir AI --port 8100      # AI service
 ```
 
 ## Jaminan validitas yang diimplementasikan (dan diuji)
@@ -43,7 +48,12 @@ uvicorn service.app:app --app-dir AI --port 8100      # AI service
 Menulis `evaluation/results/<run>/results.json`, `REPORT.md`, `confusion_*.png`: accuracy, precision/recall (macro dan per kelas), macro-F1, confusion matrix, jumlah sampel per kelas, waktu preprocessing (muat+resize), waktu inferensi per gambar (CNN: normalisasi+forward; SVM: ekstraksi fitur+prediksi, rata-rata & median), daftar salah klasifikasi, lingkungan (CPU/torch). Angka waktu bergantung perangkat dan dilaporkan beserta spesifikasinya.
 
 ## AI Service (`AI/service/app.py`)
-`GET /health` (status model, versi, galat), `POST /reload`, `POST /classify` (multipart `file`). `mode` selalu `real`. Tanpa checkpoint -> 503 dengan alasan. Checkpoint yang kelasnya berbeda dari `config/categories.json` ditolak. Backend memetakan 503 menjadi pesan "AI tidak tersedia" dan pengajuan tetap dapat dilanjutkan manual.
+- Client dibuat berdasarkan prefix key: `AQ.` untuk Vertex AI Express Mode, `AIza` untuk Gemini API standar. Tidak mengisi project atau location secara manual.
+- Menggunakan `gemini-2.5-flash` dengan JSON schema ketat. Foto JPEG/PNG/WebP divalidasi sebelum dikirim; ukuran dan resolusi dibatasi.
+- Key `AQ.` yang lolos inisialisasi client belum membuktikan API provider aktif. Jika request mengembalikan HTTP 403 tentang `aiplatform.googleapis.com`, aktifkan Vertex AI API untuk project yang terkait dengan key lalu panggil `POST /reload`; detail 403 diteruskan setelah penyensoran key dan project ID.
+- Nasi kuning tetap diprioritaskan bila terlihat nasi kuning meski ada lauk merah. `confidence` adalah penilaian visual, bukan probabilitas terkalibrasi; kandidat lokal di bawah 70% menjadi `uncertain`.
+- Status mencakup `classified`, `uncertain`, `not_food`, dan `other_food`. `429` serta gangguan provider diterjemahkan ke pesan Bahasa Indonesia; error provider mempertahankan kode HTTP dan detail teknis yang sudah disanitasi dari key/proyek. CNN/SVM lama tidak dimuat.
+- Backend menyimpan detail analisis pada prediksi, menjaga bentuk endpoint classify untuk UI, dan meneruskan `429` sebagai rate limit; tanpa konfigurasi AI, pengajuan manual tetap dimungkinkan.
 
 ## LLM
 `backend/app/services/llm.py`. Penyedia: `anthropic`, `openai_compatible` (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL`); tanpa konfigurasi -> pesan jelas, tidak ada klaim berjalan.

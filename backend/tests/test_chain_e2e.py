@@ -116,7 +116,7 @@ def test_scenario1_success_full_flow_then_verify_and_transfer(client, node):
     prep = prepare(client, ktok, did)
     assert client.get(f"/api/gallery/FOOD-{did:03d}").json()["status"] == "publishing"  # belum published
     m = prep["mint"]
-    assert m["creator"] == hardhat_account(1).address and m["token_uri"].startswith("ipfs://")
+    assert m["creator"] == hardhat_account(1).address and "/api/ipfs-local/" in m["token_uri"]
     c = contract(w3, prep["contract_address"])
     txh = send(w3, c.functions.mint(m["creator"], m["work_id"], m["token_uri"]), hardhat_account(0))
     r = client.post(f"/api/curation/dishes/{did}/publish/submit-tx", headers=auth(ktok), json={"tx_hash": txh})
@@ -132,7 +132,7 @@ def test_scenario1_success_full_flow_then_verify_and_transfer(client, node):
     # metadata IPFS memuat atribusi, sumber, lisensi, bantuan AI; tidak memuat email
     meta = json.loads(client.get(f"/api/ipfs-local/{body['dish']['metadata_cid']}").content)
     assert meta["properties"]["work_id"] == f"FOOD-{did:03d}" and meta["properties"]["license"]["code"] == "CC-BY-4.0"
-    assert meta["properties"]["sources"] and "ai_assistance" in meta["properties"] and meta["image"].startswith("ipfs://")
+    assert meta["properties"]["sources"] and "ai_assistance" in meta["properties"] and "/api/ipfs-local/" in meta["image"]
     assert "@" not in json.dumps(meta)
     # transfer ERC-721 oleh pemilik; verifikasi mengikuti pemilik baru
     tx2 = send(w3, c.functions.transferFrom(hardhat_account(1).address, hardhat_account(3).address, 1), hardhat_account(1))
@@ -197,6 +197,12 @@ def test_unknown_tx_hash_stays_publishing_and_rpc_down_is_503(client, node):
     prepare(client, ktok, did)
     r = client.post(f"/api/curation/dishes/{did}/publish/submit-tx", headers=auth(ktok), json={"tx_hash": "0x" + "ab" * 32}).json()
     assert r["state"] == "not_found" and r["dish_status"] == "publishing" and r["tx_status"] == "pending"
+    reviews_before = client.get(f"/api/curation/dishes/{did}", headers=auth(ktok)).json()["reviews"]
+    for _ in range(2):
+        status = client.get(f"/api/curation/dishes/{did}/publish/status", headers=auth(ktok)).json()
+        assert status["state"] == "not_found" and status["tx_status"] == "pending"
+    reviews_after = client.get(f"/api/curation/dishes/{did}", headers=auth(ktok)).json()["reviews"]
+    assert len(reviews_after) == len(reviews_before)  # polling pending tidak menggandakan riwayat audit
     s = get_settings()
     old = s.chain_rpc_url
     s.chain_rpc_url = "http://127.0.0.1:9"

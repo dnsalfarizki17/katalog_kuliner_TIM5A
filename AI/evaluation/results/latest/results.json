@@ -1,0 +1,441 @@
+{
+  "run_id": "latest",
+  "created_at": "2026-11-24T11:36:52+00:00",
+  "label": "SINTETIS-SMOKE: hasil tidak mewakili foto kuliner nyata",
+  "classes": [
+    "nasi-kuning-samarinda",
+    "ayam-cincane",
+    "amplang-samarinda"
+  ],
+  "test_counts": {
+    "nasi-kuning-samarinda": 12,
+    "ayam-cincane": 12,
+    "amplang-samarinda": 12
+  },
+  "n_test": 36,
+  "splits_sha256": "e25bb95a0e66d38e7c74e99e589b9c1b5f15e9243ad9778f779a26ff2c60a2a3",
+  "preprocess_ms_mean": 0.6061666666836472,
+  "preprocess_ms_median": 0.5411500001173408,
+  "environment": {
+    "cpu_count": 16,
+    "torch_threads": 8,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "device": "cpu",
+    "torch": "2.15.0+cpu"
+  },
+  "selected_by_validation": null,
+  "models": {
+    "cnn:cnn": {
+      "accuracy": 0.4166666666666667,
+      "precision_macro": 0.29523809523809524,
+      "recall_macro": 0.4166666666666667,
+      "macro_f1": 0.3434343434343434,
+      "confidence_threshold": 0.65,
+      "coverage": 0.75,
+      "abstained": 9,
+      "accepted_accuracy": 0.4444444444444444,
+      "per_class": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 12
+        },
+        "ayam-cincane": {
+          "precision": 0.2857142857142857,
+          "recall": 0.5,
+          "f1": 0.36363636363636365,
+          "support": 12
+        },
+        "amplang-samarinda": {
+          "precision": 0.6,
+          "recall": 0.75,
+          "f1": 0.6666666666666666,
+          "support": 12
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          12,
+          0
+        ],
+        [
+          0,
+          6,
+          6
+        ],
+        [
+          0,
+          3,
+          9
+        ]
+      ],
+      "misclassified": [
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g04_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.6224
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g04_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.6227
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g04_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.6294
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g06_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8154
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g06_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8052
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g06_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8133
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g07_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8578
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g07_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.858
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g07_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8592
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g09_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8523
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g09_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8685
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g09_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.8586
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g03_0.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.9644
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g03_1.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.9636
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g03_2.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.9675
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g07_0.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.6198
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g07_1.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.6086
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g07_2.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.6097
+        },
+        {
+          "filepath": "amplang-samarinda/amplang-samarinda_g09_0.jpg",
+          "true": "amplang-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.7911
+        },
+        {
+          "filepath": "amplang-samarinda/amplang-samarinda_g09_1.jpg",
+          "true": "amplang-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.7905
+        },
+        {
+          "filepath": "amplang-samarinda/amplang-samarinda_g09_2.jpg",
+          "true": "amplang-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.7875
+        }
+      ],
+      "n_misclassified": 21,
+      "model_version": "cnn-small_cnn-scratch-e25bb95a-e12",
+      "arch": "small_cnn",
+      "mode": "scratch",
+      "weights_source": "tanpa bobot pralatih (dilatih dari nol)",
+      "val_metrics": {
+        "loss": 0.775593101978302,
+        "accuracy": 0.8333333333333334,
+        "macro_f1": 0.8222222222222223
+      },
+      "inference_ms_mean": 7.899458333339579,
+      "inference_ms_median": 7.969150000008085
+    },
+    "svm": {
+      "accuracy": 0.25,
+      "precision_macro": 0.0909090909090909,
+      "recall_macro": 0.25,
+      "macro_f1": 0.13333333333333333,
+      "confidence_threshold": 0.65,
+      "coverage": 0.0,
+      "abstained": 36,
+      "accepted_accuracy": null,
+      "per_class": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 12
+        },
+        "ayam-cincane": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 12
+        },
+        "amplang-samarinda": {
+          "precision": 0.2727272727272727,
+          "recall": 0.75,
+          "f1": 0.4,
+          "support": 12
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          12
+        ],
+        [
+          0,
+          0,
+          12
+        ],
+        [
+          0,
+          3,
+          9
+        ]
+      ],
+      "misclassified": [
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g04_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g04_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g04_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g06_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g06_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g06_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g07_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g07_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g07_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g09_0.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g09_1.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "nasi-kuning-samarinda/nasi-kuning-samarinda_g09_2.jpg",
+          "true": "nasi-kuning-samarinda",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g03_0.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g03_1.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g03_2.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g07_0.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g07_1.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g07_2.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g08_0.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g08_1.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g08_2.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g09_0.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g09_1.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "ayam-cincane/ayam-cincane_g09_2.jpg",
+          "true": "ayam-cincane",
+          "predicted": "amplang-samarinda",
+          "confidence": 0.3494
+        },
+        {
+          "filepath": "amplang-samarinda/amplang-samarinda_g01_0.jpg",
+          "true": "amplang-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.3421
+        },
+        {
+          "filepath": "amplang-samarinda/amplang-samarinda_g01_1.jpg",
+          "true": "amplang-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.3465
+        },
+        {
+          "filepath": "amplang-samarinda/amplang-samarinda_g01_2.jpg",
+          "true": "amplang-samarinda",
+          "predicted": "ayam-cincane",
+          "confidence": 0.3416
+        }
+      ],
+      "n_misclassified": 27,
+      "model_version": "svm-rbf-hsv+glcm-e25bb95a",
+      "best_params": {
+        "svc__C": 0.1,
+        "svc__gamma": "scale"
+      },
+      "val_metrics": {
+        "accuracy": 0.2222222222222222,
+        "macro_f1": 0.12121212121212122
+      },
+      "inference_ms_mean": 5.455552777751412,
+      "inference_ms_median": 5.275900000015099,
+      "feature_extraction_ms_mean": 5.035180555523766,
+      "predict_ms_mean": 0.42037222222764586
+    }
+  }
+}

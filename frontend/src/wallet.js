@@ -1,62 +1,456 @@
 // Integrasi wallet (MetaMask / penyedia EIP-1193). Aplikasi TIDAK pernah meminta atau menyimpan private key/seed phrase.
-import { BrowserProvider, Contract } from "ethers";
+// Semua interaksi blockchain menggunakan window.ethereum.request() langsung (EIP-1193)
+// untuk menghindari bug ethers v6 "could not coalesce error" pada BrowserProvider/Contract.
+import { Interface, getAddress } from "ethers";
 
-export const MINT_ABI = ["function mint(address creator, string workId, string uri) returns (uint256)"];
+export const MINT_ABI = [
+  "function mint(address creator, string workId, string uri) returns (uint256)",
+  "function CURATOR_ROLE() view returns (bytes32)",
+  "function hasRole(bytes32 role, address account) view returns (bool)",
+  "function getWork(uint256 tokenId) view returns (string workId, address creator, address currentOwner, string uri)",
+  "function tokenIdOfWork(string workId) view returns (uint256)",
+  "function isWorkIssued(string workId) view returns (bool)",
+  "function totalIssued() view returns (uint256)",
+  "function tokenURI(uint256 tokenId) view returns (string)",
+  "function ownerOf(uint256 tokenId) view returns (address)",
+];
+
+// Interface ethers untuk ABI encoding saja (tidak butuh provider)
+const iface = new Interface(MINT_ABI);
+export const CURATOR_ROLE_HASH = "0x850d585eb7f024ccee5e68e55f2c26cc72e171b5f612f6899ac6f043ca8807e3";
+
+export const ROLE_WALLETS = {
+  creator: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  curator: "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+};
+
+export function isExpectedRoleWallet(role, address) {
+  const expected = ROLE_WALLETS[role];
+  if (!expected) return true;
+  if (!address) return false;
+  return address.toLowerCase() === expected.toLowerCase();
+}
+
+export const NETWORKS = {
+  31337: {
+    chainId: "0x7a69",
+    chainIdNumber: 31337,
+    chainName: "Hardhat Local",
+    nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+    rpcUrls: ["http://127.0.0.1:8545"],
+    blockExplorerUrls: null,
+  },
+  11155111: {
+    chainId: "0xaa36a7",
+    chainIdNumber: 11155111,
+    chainName: "Sepolia Testnet",
+    nativeCurrency: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+    rpcUrls: [
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://rpc2.sepolia.org",
+      "https://rpc.sepolia.org",
+      "https://1rpc.io/sepolia",
+    ],
+    blockExplorerUrls: ["https://sepolia.etherscan.io"],
+  },
+};
 
 export class WalletError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  constructor(code, message, detail = null) {
+    super(message);
+    this.code = code;
+    this.detail = detail;
+  }
 }
 
 export const hasWallet = () => typeof window !== "undefined" && !!window.ethereum;
 
-function mapError(e) {
-  if (e?.code === "ACTION_REJECTED" || e?.code === 4001 || e?.info?.error?.code === 4001) return new WalletError("user_rejected", "Anda menolak permintaan di wallet.");
+async function readChainId() {
+  let hexChainId;
+  try {
+    hexChainId = await window.ethereum.request({ method: "eth_chainId" });
+  } catch (e) {
+    throw new WalletError("chain_unavailable", "Tidak dapat membaca jaringan aktif dari wallet MetaMask.", e);
+  }
+  if (typeof hexChainId !== "string" || !/^0x[0-9a-f]+$/i.test(hexChainId)) {
+    throw new WalletError("chain_unavailable", "Wallet MetaMask mengembalikan chain ID yang tidak valid.");
+  }
+  const chainId = Number.parseInt(hexChainId, 16);
+  if (!Number.isSafeInteger(chainId)) {
+    throw new WalletError("chain_unavailable", "Wallet MetaMask mengembalikan chain ID yang tidak valid.");
+  }
+  return chainId;
+}
+
+export function mapError(e) {
+  const msg = String(e?.shortMessage || e?.message || e?.data?.message || "");
+  const code = e?.code || e?.info?.error?.code || e?.data?.code || e?.error?.code;
+
+  if (
+    code === "ACTION_REJECTED" ||
+    code === 4001 ||
+    msg.toLowerCase().includes("rejected") ||
+    msg.toLowerCase().includes("denied") ||
+    msg.toLowerCase().includes("user rejected")
+  ) {
+    return new WalletError("user_rejected", "Transaksi atau permintaan koneksi dibatalkan di MetaMask.");
+  }
+  if (code === 4100 || msg.toLowerCase().includes("not been authorized")) {
+    return new WalletError("unauthorized", "Akun MetaMask belum diizinkan untuk situs ini. Buka ekstensi MetaMask, klik status 'Not connected' di pojok kiri atas, lalu pilih 'Connect'.");
+  }
+  if (code === -32002 || msg.toLowerCase().includes("already pending")) {
+    return new WalletError("pending_request", "Permintaan koneksi MetaMask sedang terbuka. Silakan buka ekstensi MetaMask Anda.");
+  }
+  if (
+    code === "INSUFFICIENT_FUNDS" ||
+    msg.toLowerCase().includes("insufficient funds") ||
+    msg.toLowerCase().includes("exceeds balance") ||
+    msg.toLowerCase().includes("gas * price + value") ||
+    msg.toLowerCase().includes("gas required exceeds allowance")
+  ) {
+    return new WalletError(
+      "insufficient_funds",
+      "Saldo SepoliaETH pada dompet Anda tidak mencukupi untuk membayar biaya gas transaksi. Silakan isi saldo melalui Sepolia Faucet (misalnya sepoliafaucet.com atau faucet.quicknode.com) lalu coba lagi."
+    );
+  }
+  if (msg.includes("Nonce too high") || msg.includes("nonce is too low") || msg.toLowerCase().includes("nonce")) {
+    return new WalletError(
+      "nonce_desync",
+      "Nomor urut transaksi (nonce) di MetaMask tidak sinkron dengan node blockchain. Buka MetaMask -> Settings -> Advanced -> klik 'Clear activity tab data' / 'Reset account', lalu ulangi transaksi."
+    );
+  }
+  if (msg.includes("coalesce")) {
+    // Ethers v6 internal coalesce error handling
+    if (e?.info?.error?.code === 4001 || String(e?.info?.error?.message).includes("reject")) {
+      return new WalletError("user_rejected", "Anda menolak permintaan tanda tangan di MetaMask.");
+    }
+    return new WalletError("wallet_error", "Koneksi MetaMask bermasalah. Pastikan ekstensi MetaMask aktif, buka dompet Anda, lalu coba lagi.");
+  }
   if (e instanceof WalletError) return e;
-  return new WalletError("other", e?.shortMessage || e?.message || "Wallet gagal memproses permintaan.");
+  return new WalletError("other", msg || "Wallet gagal memproses permintaan.", e);
+}
+
+export function short(a) {
+  if (!a) return "";
+  try {
+    const cs = getAddress(a);
+    return `${cs.slice(0, 6)}…${cs.slice(-4)}`;
+  } catch {
+    return `${a.slice(0, 6)}…${a.slice(-4)}`;
+  }
 }
 
 export async function connectWallet() {
-  if (!hasWallet()) throw new WalletError("no_wallet", "Wallet tidak ditemukan. Pasang MetaMask lalu muat ulang halaman.");
+  if (!hasWallet()) {
+    throw new WalletError("no_wallet", "MetaMask tidak ditemukan. Pasang ekstensi MetaMask di browser lalu muat ulang halaman.");
+  }
   try {
-    const provider = new BrowserProvider(window.ethereum);
-    const accounts = await provider.send("eth_requestAccounts", []);
-    if (!accounts?.length) throw new WalletError("wallet_disconnected", "Tidak ada akun wallet yang terhubung.");
-    const net = await provider.getNetwork();
-    return { provider, address: accounts[0], chainId: Number(net.chainId) };
-  } catch (e) { throw mapError(e); }
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    if (!accounts || !accounts.length) {
+      throw new WalletError("wallet_disconnected", "Tidak ada akun wallet yang dipilih di MetaMask.");
+    }
+    const address = getAddress(accounts[0]);
+    const chainId = await readChainId();
+    return { address, chainId };
+  } catch (e) {
+    throw mapError(e);
+  }
+}
+
+export async function getActiveWallet() {
+  if (!hasWallet()) return null;
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_accounts" });
+    if (!accounts || !accounts.length) return null;
+    const address = getAddress(accounts[0]);
+    const chainId = await readChainId();
+    return { address, chainId };
+  } catch (e) {
+    throw mapError(e);
+  }
+}
+
+export async function switchOrAddChain(targetChainId) {
+  if (!hasWallet()) {
+    throw new WalletError("no_wallet", "MetaMask tidak ditemukan.");
+  }
+  const hexChainId = "0x" + targetChainId.toString(16);
+  try {
+    await window.ethereum.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: hexChainId }],
+    });
+  } catch (switchError) {
+    const errCode = switchError?.code || switchError?.data?.originalError?.code || switchError?.info?.error?.code;
+    const errMsg = String(switchError?.message || "");
+    const isUnrecognized = errCode === 4902 || errMsg.includes("4902") || errMsg.toLowerCase().includes("unrecognized chain");
+
+    if (isUnrecognized && NETWORKS[targetChainId]) {
+      const net = NETWORKS[targetChainId];
+      try {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [
+            {
+              chainId: hexChainId,
+              chainName: net.chainName,
+              nativeCurrency: net.nativeCurrency,
+              rpcUrls: net.rpcUrls,
+              blockExplorerUrls: net.blockExplorerUrls,
+            },
+          ],
+        });
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: hexChainId }],
+        });
+      } catch (addError) {
+        throw mapError(addError);
+      }
+    } else {
+      throw mapError(switchError);
+    }
+  }
+  const activeChainId = await readChainId();
+  if (activeChainId !== targetChainId) {
+    throw new WalletError(
+      "wrong_network",
+      `Wallet masih berada di chainId ${activeChainId}; diperlukan ${targetChainId}.`
+    );
+  }
 }
 
 export async function signMessage(message) {
-  const { provider, address } = await connectWallet();
-  try { const signer = await provider.getSigner(address); return { address, signature: await signer.signMessage(message) }; }
-  catch (e) { throw mapError(e); }
+  if (!hasWallet()) {
+    throw new WalletError("no_wallet", "MetaMask tidak ditemukan. Pasang ekstensi MetaMask di browser lalu muat ulang halaman.");
+  }
+
+  // 1. Dapatkan akun MetaMask yang aktif
+  let accounts;
+  try {
+    accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+  } catch (e) {
+    if (e?.code === 4001) {
+      throw new WalletError("user_rejected", "Anda membatalkan permintaan koneksi akun di MetaMask.");
+    }
+    if (e?.code === -32002) {
+      throw new WalletError("pending_request", "Permintaan koneksi MetaMask sedang terbuka. Silakan buka ikon ekstensi MetaMask Anda.");
+    }
+    throw mapError(e);
+  }
+
+  if (!accounts || !accounts.length) {
+    throw new WalletError("wallet_disconnected", "Tidak ada akun MetaMask yang dipilih.");
+  }
+
+  const address = getAddress(accounts[0]);
+
+  // 2. Format pesan ke hex UTF-8 (standar EIP-191 personal_sign)
+  const hexMessage = "0x" + Array.from(new TextEncoder().encode(message))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  // 3. Panggil personal_sign langsung ke window.ethereum
+  try {
+    const signature = await window.ethereum.request({
+      method: "personal_sign",
+      params: [hexMessage, address.toLowerCase()],
+    });
+    return { address, signature };
+  } catch (e) {
+    if (e?.code === 4001 || String(e?.message).includes("rejected") || String(e?.message).includes("denied")) {
+      throw new WalletError("user_rejected", "Anda menolak permintaan tanda tangan di MetaMask.");
+    }
+    // Jika akun belum diberi izin koneksi ke situs (Error 4100 unauthorized), minta ulang izin secara interaktif
+    if (e?.code === 4100 || String(e?.message).includes("authorized")) {
+      try {
+        await window.ethereum.request({
+          method: "wallet_requestPermissions",
+          params: [{ eth_accounts: {} }],
+        });
+        const freshAccounts = await window.ethereum.request({ method: "eth_accounts" });
+        if (freshAccounts?.length) {
+          const freshAddr = getAddress(freshAccounts[0]);
+          const retrySig = await window.ethereum.request({
+            method: "personal_sign",
+            params: [hexMessage, freshAddr.toLowerCase()],
+          });
+          return { address: freshAddr, signature: retrySig };
+        }
+      } catch {
+        throw new WalletError("unauthorized", "Akun MetaMask belum terhubung ke localhost:5173. Buka MetaMask, klik tulisan 'Not connected' di pojok kiri atas, lalu klik 'Connect'.");
+      }
+    }
+    // Fallback format jika wallet mengharapkan urutan parameter [address, message]
+    try {
+      const signature = await window.ethereum.request({
+        method: "personal_sign",
+        params: [address.toLowerCase(), hexMessage],
+      });
+      return { address, signature };
+    } catch (e2) {
+      if (e2?.code === 4001) {
+        throw new WalletError("user_rejected", "Anda menolak permintaan tanda tangan di MetaMask.");
+      }
+      throw mapError(e2);
+    }
+  }
 }
 
 export async function ensureChain(expectedChainId) {
-  const { provider, address, chainId } = await connectWallet();
-  if (chainId === expectedChainId) return { provider, address };
+  const { address, chainId } = await connectWallet();
+  if (chainId === expectedChainId) return { address };
+  await switchOrAddChain(expectedChainId);
+  return { address };
+}
+
+async function readCuratorRole(contractAddress, accountAddress) {
+  let role = CURATOR_ROLE_HASH;
   try {
-    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + expectedChainId.toString(16) }] });
+    const roleResult = await window.ethereum.request({
+      method: "eth_call",
+      params: [{ to: contractAddress, data: iface.encodeFunctionData("CURATOR_ROLE") }, "latest"],
+    });
+    const [decodedRole] = iface.decodeFunctionResult("CURATOR_ROLE", roleResult);
+    if (decodedRole) role = decodedRole;
   } catch {
-    throw new WalletError("wrong_network", `Wallet berada di jaringan chainId ${chainId}; pindah ke chainId ${expectedChainId} lalu ulangi.`);
+    // Older compatible contracts may expose only the standard role hash.
   }
-  const p2 = new BrowserProvider(window.ethereum);
-  const n2 = Number((await p2.getNetwork()).chainId);
-  if (n2 !== expectedChainId) throw new WalletError("wrong_network", `Jaringan wallet masih chainId ${n2}; diperlukan ${expectedChainId}.`);
-  return { provider: p2, address };
+
+  const result = await window.ethereum.request({
+    method: "eth_call",
+    params: [{ to: contractAddress, data: iface.encodeFunctionData("hasRole", [role, accountAddress]) }, "latest"],
+  });
+  const [hasCuratorRole] = iface.decodeFunctionResult("hasRole", result);
+  return Boolean(hasCuratorRole);
+}
+
+export async function checkCuratorRole(contractAddress, accountAddress) {
+  if (!contractAddress || !accountAddress) return false;
+  try {
+    return await readCuratorRole(contractAddress, accountAddress);
+  } catch (e) {
+    console.warn("Gagal membaca CURATOR_ROLE dari contract:", e);
+    return false;
+  }
 }
 
 // Mengirim transaksi mint. Penandatanganan dilakukan wallet kurator; backend tidak pernah menandatangani.
+// Menggunakan window.ethereum.request() langsung untuk menghindari bug ethers v6 coalesce.
 export async function sendMint({ contractAddress, chainId, expectedSigner, creator, workId, tokenUri }) {
-  const { provider, address } = await ensureChain(chainId);
-  if (expectedSigner && address.toLowerCase() !== expectedSigner.toLowerCase())
-    throw new WalletError("wrong_account", `Akun wallet aktif (${short(address)}) bukan wallet kurator terverifikasi (${short(expectedSigner)}).`);
+  const { address } = await ensureChain(chainId);
+  if (expectedSigner && address.toLowerCase() !== expectedSigner.toLowerCase()) {
+    throw new WalletError(
+      "wrong_account",
+      `Akun wallet aktif (${short(address)}) bukan wallet kurator terverifikasi (${short(expectedSigner)}).`
+    );
+  }
   try {
-    const signer = await provider.getSigner(address);
-    const c = new Contract(contractAddress, MINT_ABI, signer);
-    const tx = await c.mint(creator, workId, tokenUri);
-    return tx.hash;
-  } catch (e) { throw mapError(e); }
+    if (!(await readCuratorRole(contractAddress, address))) {
+      throw new WalletError(
+        "unauthorized_curator",
+        `Akun wallet ${short(address)} tidak memiliki CURATOR_ROLE di Smart Contract ${short(contractAddress)}.`
+      );
+    }
+    const activeChainId = await readChainId();
+    if (activeChainId !== chainId) {
+      throw new WalletError("wrong_network", `Wallet berpindah ke chainId ${activeChainId}; diperlukan ${chainId}.`);
+    }
+    const activeAccounts = await window.ethereum.request({ method: "eth_accounts" });
+    if (!activeAccounts?.length) {
+      throw new WalletError("wallet_disconnected", "Wallet terputus sebelum transaksi mint dikirim.");
+    }
+    if (getAddress(activeAccounts[0]) !== address) {
+      throw new WalletError("wrong_account", "Akun MetaMask berubah sebelum transaksi mint dikirim.");
+    }
+
+    // Encode data mint(creator, workId, tokenUri)
+    const mintData = iface.encodeFunctionData("mint", [creator, workId, tokenUri]);
+
+    const txParams = {
+      from: address,
+      to: contractAddress,
+      data: mintData,
+    };
+
+    // Khusus untuk Hardhat lokal (31337) saat node baru saja di-restart,
+    // sinkronkan nonce jika diperlukan. Untuk jaringan publik/Sepolia (11155111),
+    // jangan tetapkan nonce manual agar MetaMask mengelola nonce & antrean secara aman tanpa collision.
+    if (chainId === 31337) {
+      try {
+        const nonceHex = await window.ethereum.request({
+          method: "eth_getTransactionCount",
+          params: [address, "latest"],
+        });
+        if (nonceHex !== undefined && nonceHex !== null) {
+          txParams.nonce = nonceHex;
+        }
+      } catch (nonceErr) {
+        console.warn("Gagal membaca on-chain nonce lokal:", nonceErr);
+      }
+    }
+
+    // Kirim transaksi langsung via EIP-1193
+    const txHash = await window.ethereum.request({
+      method: "eth_sendTransaction",
+      params: [txParams],
+    });
+
+    return txHash;
+  } catch (e) {
+    throw mapError(e);
+  }
 }
 
-export const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
+export function getExplorerTxUrl(chainId, txHash) {
+  if (!txHash) return null;
+  if (chainId === 11155111) return `https://sepolia.etherscan.io/tx/${txHash}`;
+  return null;
+}
+
+export function getExplorerAddressUrl(chainId, address) {
+  if (!address) return null;
+  if (chainId === 11155111) return `https://sepolia.etherscan.io/address/${address}`;
+  return null;
+}
+
+export async function waitForReceipt(txHash, { timeoutMs = 20000, intervalMs = 800 } = {}) {
+  if (!hasWallet() || !txHash) return null;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const receipt = await window.ethereum.request({
+        method: "eth_getTransactionReceipt",
+        params: [txHash],
+      });
+      if (receipt) return receipt;
+    } catch {
+      // Abaikan error sementara saat polling receipt
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+  return null;
+}
+
+export async function watchAssetInWallet({
+  contractAddress,
+  tokenId,
+}) {
+  if (!hasWallet() || !contractAddress || tokenId == null) return false;
+  try {
+    const wasAdded = await window.ethereum.request({
+      method: "wallet_watchAsset",
+      params: {
+        type: "ERC721",
+        options: {
+          address: contractAddress,
+          tokenId: String(tokenId),
+        },
+      },
+    });
+    return Boolean(wasAdded);
+  } catch (err) {
+    console.warn("MetaMask tidak dapat menambahkan NFT ke daftar aset:", err);
+    return false;
+  }
+}
