@@ -132,17 +132,27 @@ def prepare(dish_id: int, user: User = Depends(require_curator), db: Session = D
 
 @router.post("/{dish_id}/publish/abort")
 def abort(dish_id: int, body: TxAbortIn, user: User = Depends(require_curator), db: Session = Depends(get_db)):
-    """Wallet menolak/terputus/jaringan salah SEBELUM ada transaksi terkirim -> kembali ke 'approved'."""
+    """Wallet menolak/terputus/jaringan salah SEBELUM ada transaksi terkirim -> kembali ke 'approved' dan bersihkan sisa persiapan."""
     d = _dish(db, dish_id)
     tx = _latest_tx(d)
-    if d.status != DishStatus.publishing or not tx or tx.status != "prepared":
-        raise HTTPException(409, "Tidak ada penerbitan yang dapat dibatalkan (transaksi sudah terkirim atau status tidak sesuai).")
+    if d.status != DishStatus.publishing:
+        raise HTTPException(409, "Tidak ada penerbitan yang dapat dibatalkan (status karya bukan 'publishing').")
+    if tx and tx.tx_hash and tx.status in ("prepared", "pending", "confirmed"):
+        raise HTTPException(409, "Tidak ada penerbitan yang dapat dibatalkan (transaksi sudah terkirim).")
     reason = body.reason if body.reason in ("user_rejected", "wrong_network", "wallet_disconnected", "other") else "other"
-    tx.status = "rejected" if reason == "user_rejected" else "failed"
-    tx.error = f"{reason}: {body.detail or ''}".strip()
+    note = f"{reason}: {body.detail or ''}".strip()
+    abort_tx_status = "rejected" if reason == "user_rejected" else "failed"
+    for pending_tx in d.transactions:
+        if not pending_tx.tx_hash and pending_tx.status in ("prepared", "pending"):
+            pending_tx.status = abort_tx_status
+            pending_tx.error = note
     d.status = DishStatus.approved
-    db.add(Review(dish_id=d.id, reviewer_id=user.id, action="publish_aborted", note=tx.error))
+    d.metadata_cid = None
+    d.metadata_sha256 = None
+    d.token_uri = None
+    db.add(Review(dish_id=d.id, reviewer_id=user.id, action="publish_aborted", note=note))
     db.commit()
+    db.refresh(d)
     return dish_detail(d, user, full=True)
 
 

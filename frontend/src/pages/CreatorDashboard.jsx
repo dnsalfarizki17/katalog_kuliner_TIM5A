@@ -27,7 +27,18 @@ export default function CreatorDashboard() {
               <tr key={d.id} data-testid="mine-row">
                 <td>{d.image_url ? <AuthedImage className="thumb" src={d.image_url} alt={`Foto ${d.name}`} /> : <div className="thumb" />}</td>
                 <td><span className="catalog-no">{d.work_id}</span><br /><Link to={`/kreator/karya/${d.id}`}>{d.name}</Link></td>
-                <td><StatusBadge status={d.status} label={d.status_label} /></td>
+                <td>
+                  <StatusBadge
+                    status={d.status}
+                    label={
+                      d.status === "publishing"
+                        ? "Proses minting (belum terbit)"
+                        : d.status === "approved"
+                          ? "Disetujui (belum diterbitkan)"
+                          : d.status_label
+                    }
+                  />
+                </td>
                 <td>{d.curator_note || <span className="muted">-</span>}</td>
               </tr>
             ))}

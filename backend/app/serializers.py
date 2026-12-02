@@ -5,7 +5,7 @@ from fastapi import Request
 from .config import get_settings
 from .models import AIPrediction, Dish, DishStatus, User
 
-PUBLIC_STATUSES = {DishStatus.approved, DishStatus.publishing, DishStatus.published}
+PUBLIC_STATUSES = {DishStatus.published}
 EDITABLE = {DishStatus.draft, DishStatus.revision}
 
 

@@ -190,7 +190,18 @@ export function DishCard({ d }) {
           <span className="cat" style={{ fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.category ? d.category.name : "Tanpa kategori"}</span>
           <span className="row" style={{ gap: ".35rem", flexShrink: 0, flexWrap: "nowrap" }}>
             {d.is_demo && <span className="badge demo">DEMO</span>}
-            <StatusBadge status={d.status} label={d.status === "published" ? "Diterbitkan" : d.status === "approved" ? "Terkurasi" : d.status_label} />
+            <StatusBadge
+              status={d.status}
+              label={
+                d.status === "published" && d.token_id != null
+                  ? "Diterbitkan"
+                  : d.status === "approved"
+                    ? "Disetujui (belum terbit)"
+                    : d.status === "publishing"
+                      ? "Proses minting (belum terbit)"
+                      : d.status_label
+              }
+            />
           </span>
         </div>
         <h3 style={{ margin: ".35rem 0 .1rem", lineHeight: 1.25 }}>{d.name}</h3>

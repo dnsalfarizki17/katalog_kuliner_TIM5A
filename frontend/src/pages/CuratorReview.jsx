@@ -133,6 +133,7 @@ export default function CuratorReview() {
   };
 
   const recoverPrepared = async () => {
+    stopWatching();
     setBusy("recover");
     setErr("");
     setOk("");
@@ -207,15 +208,25 @@ export default function CuratorReview() {
               ? "wallet_disconnected"
               : e.code
           : "other";
+      let abortFailedMsg = "";
       try {
         await api(`/api/curation/dishes/${id}/publish/abort`, {
           method: "POST",
           body: { reason, detail: e.message },
         });
-      } catch {
-        /* status ditinjau ulang di bawah */
+      } catch (abortErr) {
+        abortFailedMsg = abortErr?.message || "Permintaan pembatalan ke server gagal.";
       }
       await load().catch(() => { });
+      if (abortFailedMsg) {
+        setErr(
+          `Transaksi wallet gagal/dibatalkan (${e.message}), tetapi pembatalan status ke server gagal (${abortFailedMsg}). ` +
+          `Status karya masih tertahan di 'publishing' dan perlu dibatalkan manual.`
+        );
+        setPub(null);
+        watch();
+        return;
+      }
       const phase = e?.code === "insufficient_funds" ? "insufficient_funds" : "aborted";
       setPub({ phase, message: e.message, code: e?.code });
       return;
@@ -490,6 +501,13 @@ export default function CuratorReview() {
                       <p className="small">Pemulihan hanya untuk Hardhat lokal. Backend akan memastikan hash tidak ditemukan dan ID karya belum terbit pada kontrak sebelum status dapat dicoba ulang.</p>
                       <button className="btn sm ghost" disabled={!!busy} onClick={recoverNotFound}>
                         Pulihkan transaksi lokal yang tidak ditemukan
+                      </button>
+                    </div>
+                  )}
+                  {d.status === "publishing" && (!latestTx || !latestTx.tx_hash) && (
+                    <div style={{ marginTop: "0.7rem" }}>
+                      <button className="btn sm ghost" disabled={!!busy} onClick={recoverPrepared}>
+                        Batalkan persiapan yang terhenti
                       </button>
                     </div>
                   )}
