@@ -39,6 +39,7 @@ export default function DishEditor() {
   const [cats, setCats] = useState(null);
   const [lics, setLics] = useState([]);
   const [me, setMe] = useState(null);
+  const [aiHealth, setAiHealth] = useState(null);
   const [err, setErr] = useState("");
   const [errs, setErrs] = useState([]);
   const [ok, setOk] = useState("");
@@ -76,6 +77,7 @@ export default function DishEditor() {
     api("/api/categories", { auth: false }).then(setCats);
     api("/api/licenses", { auth: false }).then(setLics);
     api("/api/auth/me").then(setMe);
+    api("/api/system/status", { auth: false }).then((r) => setAiHealth(r?.ai_service || { status: "unreachable" })).catch(() => setAiHealth({ status: "unreachable" }));
     if (id) load().catch((e) => setErr(e.message));
   }, [id, load]);
 
@@ -170,7 +172,7 @@ export default function DishEditor() {
   const primaryPrediction = gemini || cnn;
   const modelPredictions = gemini
     ? [["Gemini Vision", gemini]]
-    : [["CNN lama", cnn], ["SVM lama", svm]].filter(([, prediction]) => prediction);
+    : [["CNN Lokal (Fallback)", cnn], ["SVM Lokal (Fallback)", svm]].filter(([, prediction]) => prediction);
 
   return (
     <div className="wrap section">
@@ -293,8 +295,24 @@ export default function DishEditor() {
               </section>
 
               <section className="panel" aria-labelledby="h-ai">
-                <h2 id="h-ai">Saran kategori dari AI</h2>
-                <p className="hint">Gemini Vision menganalisis tampilan foto yang dikirim ke layanan Google. Hasil dan perkiraan kalori hanya saran visual, bukan kepastian atau penilaian gizi, alergi, maupun keamanan. Skor keyakinan bukan probabilitas terkalibrasi.</p>
+                <div className="row" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: ".4rem" }}>
+                  <h2 id="h-ai" style={{ margin: 0 }}>Saran kategori dari AI</h2>
+                  <div className="row" style={{ gap: ".35rem" }}>
+                    {!aiHealth ? (
+                      <span className="badge">Memeriksa AI…</span>
+                    ) : aiHealth.gemini_vision ? (
+                      <span className="badge approved">✓ Gemini Vision Siap</span>
+                    ) : aiHealth.local_models?.available ? (
+                      <span className="badge revision">⚡ Fallback Model Lokal Siap</span>
+                    ) : (
+                      <span className="badge failed">✕ AI Server Offline</span>
+                    )}
+                    {aiHealth?.local_models?.available && aiHealth?.gemini_vision && (
+                      <span className="badge" title="Model CNN/SVM lokal siap sebagai cadangan">Fallback CNN/SVM Siap</span>
+                    )}
+                  </div>
+                </div>
+                <p className="hint">Gemini Vision menganalisis tampilan foto dengan cadangan otomatis model lokal (CNN/SVM) bila Gemini tidak tersedia. Hasil hanya saran visual, bukan kepastian atau penilaian gizi, alergi, maupun keamanan.</p>
                 <button className="btn" disabled={!dish.images.length || busy === "classify" || !editable} onClick={classify}>Jalankan klasifikasi</button>
                 {primaryPrediction && ["not_food", "other_food", "uncertain"].includes(primaryPrediction.status || primaryPrediction.analysis?.status) && (
                   <Notice kind="warn" style={{ marginTop: ".8rem" }}>Gambar tersebut tidak sesuai dengan kategori</Notice>

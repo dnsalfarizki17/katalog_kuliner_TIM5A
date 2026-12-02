@@ -6,10 +6,23 @@ catatan internal kurator, atau lokasi. Nama kontributor hanya dimuat jika ada pe
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 from ..models import Dish
 
 METADATA_SCHEMA = "katalog-kuliner/metadata/v1"
+
+
+def _sensory_attribute(dish: Dish, category_prediction: dict | None) -> str | None:
+    pred_tags = (category_prediction or {}).get("sensory_tags")
+    if isinstance(pred_tags, list) and pred_tags:
+        joined = ", ".join(str(t).strip() for t in pred_tags if str(t).strip())
+        if joined:
+            return joined
+    ciri = [f.text.strip() for f in dish.fact_items if f.kind in ("ciri-khas", "bahan") and f.text.strip()]
+    if ciri:
+        return "; ".join(ciri[:2])[:140]
+    return None
 
 
 def build_metadata(
@@ -23,18 +36,36 @@ def build_metadata(
 ) -> dict:
     contributor = dish.contributor
     contrib_name = contributor.name if contributor and contributor.public_consent else None
+    created_dt = dish.created_at or datetime.now(timezone.utc)
+    if created_dt.tzinfo is None:
+        created_dt = created_dt.replace(tzinfo=timezone.utc)
+    created_iso = created_dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+    attributes = [
+        {"trait_type": "ID Karya", "value": dish.work_id},
+        {"trait_type": "Kategori", "value": dish.category.name if dish.category else None},
+        {"trait_type": "Asal Daerah", "value": dish.origin_region},
+    ]
+    if category_prediction and category_prediction.get("confidence") is not None:
+        conf_val = float(category_prediction["confidence"])
+        conf_pct = round(conf_val * 100 if conf_val <= 1.0 else conf_val, 1)
+        attributes.append({"trait_type": "Keyakinan AI", "value": f"{conf_pct}%"})
+    sensory_val = _sensory_attribute(dish, category_prediction)
+    if sensory_val:
+        attributes.append({"trait_type": "Atribut Sensorik", "value": sensory_val})
+    if dish.license:
+        attributes.append({"trait_type": "Lisensi", "value": dish.license.name or dish.license.code})
+
     return {
         "schema": METADATA_SCHEMA,
+        "standard": "ERC-721 Metadata JSON Schema",
+        "createdAt": created_iso,
         "name": dish.name,
         "description": dish.story or "",
         "image": image_url or f"ipfs://{image_cid}",
         "image_mime": image_mime,
         "external_url": None,
-        "attributes": [
-            {"trait_type": "ID Karya", "value": dish.work_id},
-            {"trait_type": "Kategori", "value": dish.category.name if dish.category else None},
-            {"trait_type": "Asal Daerah", "value": dish.origin_region},
-        ],
+        "attributes": attributes,
         "properties": {
             "work_id": dish.work_id,
             "category": {

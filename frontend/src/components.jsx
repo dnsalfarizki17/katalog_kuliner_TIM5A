@@ -59,6 +59,7 @@ export function PredictionResult({ prediction, categories = {} }) {
   const scores = Object.entries(probabilities).sort((a, b) => b[1] - a[1]);
   const candidate = prediction.candidate_slug || scores[0]?.[0] || prediction.predicted_slug;
   const analysis = prediction.analysis || {};
+  const sensoryTags = Array.isArray(analysis.sensory_tags) ? analysis.sensory_tags : [];
   const syntheticTest = prediction.service_mode === "synthetic_test" || prediction.status === "unverified";
   const notFood = analysis.is_food === false || prediction.status === "not_food";
   const otherFood = analysis.status === "other_food" || prediction.status === "other_food";
@@ -78,6 +79,13 @@ export function PredictionResult({ prediction, categories = {} }) {
       </div>
       {analysis.description && <div>{analysis.description}</div>}
       {analysis.estimated_calories && <div>Perkiraan kalori per porsi: {analysis.estimated_calories}</div>}
+      {sensoryTags.length > 0 && (
+        <div className="row" style={{ gap: ".35rem", marginTop: ".35rem" }} aria-label="Atribut sensorik">
+          {sensoryTags.map((tag) => (
+            <span key={tag} className="sensory-tag">#{tag}</span>
+          ))}
+        </div>
+      )}
       {(uncertain || syntheticTest) && candidate && (
         <div>{syntheticTest ? "Label model lama (tidak tervalidasi):" : "Kandidat:"} {categories[candidate] || candidate}</div>
       )}
@@ -181,10 +189,28 @@ export function AuthedImage({ src, alt, className }) {
   );
 }
 
-export function DishCard({ d }) {
-  return (
-    <Link to={`/karya/${d.work_id}`} className="dish-card" data-testid="dish-card">
-      <div className="ph">{d.image_url ? <AuthedImage className="card-img" src={d.image_url} alt={`Foto ${d.name}`} /> : null}</div>
+function shortAddr(addr) {
+  if (!addr || addr.length < 12) return addr || "";
+  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+}
+
+function formatDateId(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  } catch {
+    return "";
+  }
+}
+
+export function DishCard({ d, onQuickView }) {
+  const mintedDate = formatDateId(d.minted_at);
+  const content = (
+    <>
+      <div className="ph">
+        {d.image_url ? <AuthedImage className="card-img" src={d.image_url} alt={`Foto ${d.name}`} /> : null}
+        {d.token_id != null && <span className="token-pill">#{d.token_id}</span>}
+      </div>
       <div className="body">
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: ".5rem" }}>
           <span className="cat" style={{ fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.category ? d.category.name : "Tanpa kategori"}</span>
@@ -204,10 +230,156 @@ export function DishCard({ d }) {
             />
           </span>
         </div>
-        <h3 style={{ margin: ".35rem 0 .1rem", lineHeight: 1.25 }}>{d.name}</h3>
+        <div className="row small muted" style={{ justifyContent: "space-between", marginTop: ".35rem", fontSize: ".78rem" }}>
+          <span className="mono">{d.work_id}</span>
+          {mintedDate && <span>{mintedDate}</span>}
+        </div>
+        <h3 style={{ margin: ".25rem 0 .15rem", lineHeight: 1.25 }}>{d.name}</h3>
         {d.origin_region && <div className="cat">{d.origin_region}</div>}
+        {d.story_excerpt && <p className="excerpt small muted">{d.story_excerpt}</p>}
+        {d.source_summary && <div className="small muted" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: ".25rem" }}>Sumber: {d.source_summary}</div>}
+        {(d.owner_address || d.license) && (
+          <div className="card-meta-foot">
+            <span className="mono small muted">{d.owner_address ? shortAddr(d.owner_address) : "—"}</span>
+            {d.license?.code && <span className="badge" style={{ fontSize: ".72rem", padding: ".08rem .45rem" }}>{d.license.code}</span>}
+          </div>
+        )}
       </div>
+    </>
+  );
+
+  if (onQuickView) {
+    return (
+      <div
+        className="dish-card"
+        data-testid="dish-card"
+        role="button"
+        tabIndex={0}
+        style={{ cursor: "pointer", textAlign: "left" }}
+        onClick={() => onQuickView(d)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onQuickView(d);
+          }
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Link to={`/karya/${d.work_id}`} className="dish-card" data-testid="dish-card">
+      {content}
     </Link>
+  );
+}
+
+export function NFTDetailModal({ dish, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  if (!dish) return null;
+  return (
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="nft-modal-title"
+      onClick={onClose}
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(15, 26, 51, 0.62)",
+        display: "grid",
+        placeItems: "center",
+        zIndex: 9999,
+        padding: "1rem",
+        overflowY: "auto",
+      }}
+    >
+      <div
+        className="panel"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          maxWidth: 760,
+          width: "100%",
+          background: "#fff",
+          borderRadius: "10px",
+          padding: "1.5rem",
+          boxShadow: "0 16px 40px rgba(0,0,0,0.22)",
+          maxHeight: "90vh",
+          overflowY: "auto",
+        }}
+      >
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
+          <div className="row" style={{ gap: ".5rem" }}>
+            {dish.category && <span className="badge">{dish.category.name}</span>}
+            {dish.token_id != null && <span className="catalog-no">Token #{dish.token_id}</span>}
+            <StatusBadge status={dish.status} label={dish.status === "published" ? "Diterbitkan" : dish.status_label} />
+          </div>
+          <button type="button" className="btn ghost sm" onClick={onClose} aria-label="Tutup modal">×</button>
+        </div>
+
+        <div className="two" style={{ alignItems: "start" }}>
+          <div>
+            <div className="detail-photo" style={{ aspectRatio: "4/3" }}>
+              {dish.image_url ? <AuthedImage src={dish.image_url} alt={`Foto ${dish.name}`} /> : null}
+            </div>
+          </div>
+          <div className="stack" style={{ gap: ".6rem" }}>
+            <h2 id="nft-modal-title" style={{ margin: 0 }}>{dish.name}</h2>
+            <div className="small muted">Work ID: <span className="mono">{dish.work_id}</span></div>
+            <dl className="facts small">
+              <dt>Pemilik Hak Cipta</dt>
+              <dd className="mono">{dish.owner_address || "-"}</dd>
+              <dt>Lisensi IP</dt>
+              <dd>{dish.license ? `${dish.license.name} (${dish.license.code})` : "-"}</dd>
+              <dt>Sumber Tradisi</dt>
+              <dd>{dish.source_summary || "-"}</dd>
+              <dt>Asal Daerah</dt>
+              <dd>{dish.origin_region || "-"}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div style={{ marginTop: "1rem", padding: ".85rem 1rem", background: "var(--paper)", borderRadius: "6px" }}>
+          <div className="small muted" style={{ fontWeight: 700, marginBottom: ".35rem" }}>NARASI BUDAYA & FILOSOFI HIDANGAN</div>
+          <p className="small" style={{ margin: 0, lineHeight: 1.65 }}>{dish.story || dish.story_excerpt || "Belum ada narasi."}</p>
+        </div>
+
+        {(dish.token_uri || dish.mint_tx_hash) && (
+          <div style={{ marginTop: ".85rem", padding: ".75rem 1rem", background: "var(--kunyit-soft)", borderRadius: "6px" }}>
+            <dl className="facts small">
+              {dish.token_uri && (
+                <>
+                  <dt>Token URI</dt>
+                  <dd className="mono">{dish.token_uri}</dd>
+                </>
+              )}
+              {dish.mint_tx_hash && (
+                <>
+                  <dt>Mint Tx Hash</dt>
+                  <dd className="mono">{dish.mint_tx_hash}</dd>
+                </>
+              )}
+            </dl>
+          </div>
+        )}
+
+        <div className="row" style={{ justifyContent: "flex-end", marginTop: "1.1rem", gap: ".6rem" }}>
+          <Link className="btn ghost sm" to={`/verifikasi/${dish.work_id}`}>Verifikasi On-Chain</Link>
+          <Link className="btn sm" to={`/karya/${dish.work_id}`}>Buka Halaman Karya</Link>
+          <button type="button" className="btn ghost sm" onClick={onClose}>Tutup</button>
+        </div>
+      </div>
+    </div>
   );
 }
 

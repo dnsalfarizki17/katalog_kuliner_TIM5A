@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import json
 import logging
 import os
 import sys
@@ -29,7 +30,94 @@ CONFIDENCE_THRESHOLD = 70
 Image.MAX_IMAGE_PIXELS = 40_000_000
 logger = logging.getLogger(__name__)
 
+SLUG_DISPLAY_NAMES = {
+    "nasi-kuning-samarinda": "Nasi Kuning Samarinda",
+    "ayam-cincane": "Ayam Cincane",
+    "amplang-samarinda": "Amplang Samarinda",
+}
+SLUG_SENSORY_TAGS = {
+    "nasi-kuning-samarinda": ["Kuning Kunyit & Santan", "Lauk Bumbu Habang", "Nasi Gurih"],
+    "ayam-cincane": ["Bumbu Merah Cincane", "Ayam Bakar Kampung", "Rempah Khas Kutai"],
+    "amplang-samarinda": ["Ikan Tenggiri / Belida", "Tekstur Renyah", "Bentuk Kuku Macan"],
+}
+
 from contextlib import asynccontextmanager  # noqa: E402
+
+
+def _sensory_tags_for(candidate_slug: str | None, description: str = "") -> list[str]:
+    if candidate_slug and candidate_slug in SLUG_SENSORY_TAGS:
+        return list(SLUG_SENSORY_TAGS[candidate_slug])
+    desc = (description or "").lower()
+    tags: list[str] = []
+    keyword_map = [
+        ("kuning", "Warna Kuning"),
+        ("kunyit", "Aroma Kunyit"),
+        ("santan", "Gurih Santan"),
+        ("merah", "Bumbu Merah"),
+        ("bakar", "Aroma Panggang/Bakar"),
+        ("panggang", "Tekstur Panggang"),
+        ("renyah", "Tekstur Renyah"),
+        ("kerupuk", "Kerupuk Gurih"),
+        ("ikan", "Olahan Ikan"),
+        ("ayam", "Olahan Ayam"),
+        ("pedas", "Cita Rasa Pedas"),
+        ("kuah", "Hidangan Berkuah"),
+    ]
+    for kw, tag in keyword_map:
+        if kw in desc and tag not in tags:
+            tags.append(tag)
+        if len(tags) >= 3:
+            break
+    return tags
+
+
+def _load_local_models() -> None:
+    models_dir = Path(os.environ.get("AI_MODELS_DIR", AI_ROOT / "models"))
+    STATE.update(
+        cnn_model=None,
+        cnn_meta=None,
+        svm_pipeline=None,
+        svm_meta=None,
+        preprocess=None,
+        local_model_error=None,
+    )
+    errors_list: list[str] = []
+    prep_path = models_dir / "preprocess.json"
+    if prep_path.exists():
+        try:
+            STATE["preprocess"] = json.loads(prep_path.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            errors_list.append(f"preprocess.json: {type(exc).__name__}")
+
+    cnn_path = models_dir / "cnn.pt"
+    if cnn_path.exists():
+        try:
+            import cnn as cnnlib  # noqa: E402
+
+            model, meta = cnnlib.load_checkpoint(cnn_path)
+            STATE["cnn_model"] = model
+            STATE["cnn_meta"] = meta
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Gagal memuat cnn.pt lokal: %s", exc)
+            errors_list.append(f"cnn.pt: {type(exc).__name__}")
+
+    svm_path = models_dir / "svm.joblib"
+    if svm_path.exists():
+        try:
+            import joblib  # noqa: E402
+
+            bundle = joblib.load(svm_path)
+            if isinstance(bundle, dict) and "pipeline" in bundle and "meta" in bundle:
+                STATE["svm_pipeline"] = bundle["pipeline"]
+                STATE["svm_meta"] = bundle["meta"]
+            else:
+                errors_list.append("svm.joblib: format bundle tidak sesuai")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Gagal memuat svm.joblib lokal: %s", exc)
+            errors_list.append(f"svm.joblib: {type(exc).__name__}")
+
+    if errors_list:
+        STATE["local_model_error"] = "; ".join(errors_list)
 
 
 def _configure_client() -> None:
@@ -41,6 +129,7 @@ def _configure_client() -> None:
         provider_error=None,
         slugs=common.load_class_slugs(CATEGORIES),
     )
+    _load_local_models()
     model_name = gemini_vision.get_model_name()
     if not (model_name.startswith("gemini-") or model_name in gemini_vision.MODEL_FALLBACKS):
         STATE["error"] = f"GEMINI_MODEL '{model_name}' tidak didukung."
@@ -88,6 +177,12 @@ STATE: dict = {
     "api_verified": False,
     "provider_error": None,
     "slugs": None,
+    "cnn_model": None,
+    "cnn_meta": None,
+    "svm_pipeline": None,
+    "svm_meta": None,
+    "preprocess": None,
+    "local_model_error": None,
 }
 
 
@@ -101,27 +196,39 @@ def health():
         and schema_ready
         and (model_name.startswith("gemini-") or model_name in gemini_vision.MODEL_FALLBACKS)
     )
+    cnn_loaded = STATE["cnn_model"] is not None
+    svm_loaded = STATE["svm_pipeline"] is not None
+    local_available = cnn_loaded or svm_loaded
     error = STATE["error"]
     provider_error = STATE["provider_error"]
     return {
         "status": (
-            "not_configured" if not configured
-            else "degraded" if provider_error
+            "not_configured" if (not configured and not local_available)
+            else "degraded" if (not configured or provider_error)
             else "ok"
         ),
-        "engine": "gemini_vision",
+        "engine": "gemini_vision" if configured else ("local_fallback" if local_available else "gemini_vision"),
         "gemini_vision": configured,
         "provider": STATE["provider"],
         "model": gemini_vision.get_model_name(),
-        "mode": "real" if configured else None,
+        "mode": "real" if (configured or local_available) else None,
         "structured_output_ready": schema_ready,
         "schema_fields": list(gemini_vision.REQUIRED_SCHEMA_FIELDS),
         "key_configured": STATE["client"] is not None,
         "api_verified": STATE["api_verified"],
         "provider_error": provider_error,
-        "cnn": None,
-        "svm": None,
-        "legacy_models_loaded": False,
+        "cnn": {"model_version": (STATE["cnn_meta"] or {}).get("model_version")} if cnn_loaded else None,
+        "svm": {"model_version": (STATE["svm_meta"] or {}).get("model_version")} if svm_loaded else None,
+        "local_models": {
+            "available": local_available,
+            "cnn_loaded": cnn_loaded,
+            "cnn_version": (STATE["cnn_meta"] or {}).get("model_version"),
+            "svm_loaded": svm_loaded,
+            "svm_version": (STATE["svm_meta"] or {}).get("model_version"),
+            "preprocess_loaded": STATE["preprocess"] is not None,
+            "error": STATE["local_model_error"],
+        },
+        "legacy_models_loaded": local_available,
         "error": error,
         "errors": {"gemini": error} if error else {},
         "classes": STATE["slugs"],
@@ -191,10 +298,94 @@ def _category_candidate(food_name: str, is_food: bool, slugs: list[str]) -> str 
     return candidate if candidate in slugs else None
 
 
+def _classify_local(data: bytes, validation_ms: float, reason: str | None = None) -> dict:
+    """Fallback inferensi menggunakan model lokal (cnn.pt & svm.joblib) saat Gemini tidak tersedia."""
+    arr, pre_ms = common.preprocess_bytes(data)
+    slugs = STATE["slugs"] or common.load_class_slugs(CATEGORIES)
+    cnn_res = None
+    svm_res = None
+
+    if STATE["cnn_model"] is not None and STATE["cnn_meta"] is not None:
+        import torch  # noqa: E402
+
+        meta = STATE["cnn_meta"]
+        mean = meta.get("mean") or (STATE["preprocess"] or {}).get("mean") or [0.5, 0.5, 0.5]
+        std = meta.get("std") or (STATE["preprocess"] or {}).get("std") or [0.25, 0.25, 0.25]
+        t0 = time.perf_counter()
+        x = torch.from_numpy(common.normalize(arr, mean, std)).unsqueeze(0)
+        with torch.no_grad():
+            probs = torch.softmax(STATE["cnn_model"](x), 1)[0].numpy()
+        inf_ms = (time.perf_counter() - t0) * 1000
+        model_slugs = meta.get("classes") or slugs
+        pred = common.prediction_from_probabilities(probs, model_slugs, threshold=common.DEFAULT_CONFIDENCE_THRESHOLD)
+        cand = pred["candidate_label"]
+        cnn_res = {
+            **pred,
+            "analysis": {
+                "is_food": True,
+                "food_name": SLUG_DISPLAY_NAMES.get(cand, cand) if pred["status"] == "classified" else "Kandidat Lokal",
+                "confidence": int(round(pred["confidence"] * 100)),
+                "description": f"Prediksi fallback model CNN lokal ({meta.get('arch', 'cnn')}).",
+                "sensory_tags": _sensory_tags_for(cand),
+                "category_candidate": cand,
+                "status": pred["status"],
+                "fallback_reason": reason,
+            },
+            "inference_ms": round(inf_ms, 2),
+            "model_version": meta.get("model_version", "cnn-local"),
+        }
+
+    if STATE["svm_pipeline"] is not None and STATE["svm_meta"] is not None:
+        import features as F  # noqa: E402
+
+        meta = STATE["svm_meta"]
+        t0 = time.perf_counter()
+        feat = F.extract(arr)
+        probs = STATE["svm_pipeline"].predict_proba(feat[None])[0]
+        inf_ms = (time.perf_counter() - t0) * 1000
+        model_slugs = meta.get("classes") or slugs
+        pred = common.prediction_from_probabilities(probs, model_slugs, threshold=common.DEFAULT_CONFIDENCE_THRESHOLD)
+        cand = pred["candidate_label"]
+        svm_res = {
+            **pred,
+            "analysis": {
+                "is_food": True,
+                "food_name": SLUG_DISPLAY_NAMES.get(cand, cand) if pred["status"] == "classified" else "Kandidat Lokal",
+                "confidence": int(round(pred["confidence"] * 100)),
+                "description": "Prediksi fallback model SVM lokal (HSV+GLCM+LBP).",
+                "sensory_tags": _sensory_tags_for(cand),
+                "category_candidate": cand,
+                "status": pred["status"],
+                "fallback_reason": reason,
+            },
+            "inference_ms": round(inf_ms, 2),
+            "model_version": meta.get("model_version", "svm-local"),
+        }
+
+    return {
+        "mode": "real",
+        "engine": "local_fallback",
+        "gemini_vision": False,
+        "fallback_used": True,
+        "fallback_reason": reason,
+        "provider": "local_models",
+        "model": (STATE["cnn_meta"] or {}).get("model_version") or (STATE["svm_meta"] or {}).get("model_version"),
+        "structured_output_ready": True,
+        "api_verified": False,
+        "preprocess_ms": round(validation_ms + pre_ms, 2),
+        "gemini": None,
+        "cnn": cnn_res,
+        "svm": svm_res,
+        "classes": slugs,
+        "note": "Menggunakan fallback model lokal (CNN/SVM) karena layanan Gemini Vision tidak tersedia.",
+    }
+
+
 @app.post("/classify")
 async def classify(file: UploadFile = File(...)):
     client = STATE["client"]
-    if client is None:
+    local_available = STATE["cnn_model"] is not None or STATE["svm_pipeline"] is not None
+    if client is None and not local_available:
         raise HTTPException(503, STATE["error"] or "GEMINI_API_KEY belum dikonfigurasi.")
     mime_type = (file.content_type or "image/jpeg").split(";")[0].strip().lower()
     raw_data = await file.read(MAX_BYTES + 1)
@@ -204,21 +395,31 @@ async def classify(file: UploadFile = File(...)):
     start = time.perf_counter()
     _validate_image(data, mime_type)
     validation_ms = (time.perf_counter() - start) * 1000
+    if client is None:
+        return _classify_local(data, validation_ms, reason=STATE["error"] or "GEMINI_API_KEY tidak tersedia")
+
     started = time.perf_counter()
     try:
         analysis = await gemini_vision.analyze_image(client, data, mime_type)
     except gemini_vision.GeminiRateLimitError as exc:
         STATE.update(api_verified=False, provider_error=str(exc))
+        if local_available:
+            logger.warning("Gemini rate-limited (429), menggunakan fallback model lokal.")
+            return _classify_local(data, validation_ms, reason=str(exc))
         raise HTTPException(429, str(exc)) from exc
     except gemini_vision.GeminiConnectionError as exc:
         STATE.update(api_verified=False, provider_error=str(exc))
         logger.warning("Gemini connection error: %s", type(exc).__name__)
+        if local_available:
+            logger.warning("Gemini offline/connection error, menggunakan fallback model lokal.")
+            return _classify_local(data, validation_ms, reason=str(exc))
         raise HTTPException(502, detail=str(exc)) from exc
     except gemini_vision.GeminiProviderError as exc:
         STATE.update(api_verified=False, provider_error=str(exc))
         logger.error("Gemini response error: %s", exc)
-        # Preserve the original HTTP status from Gemini when meaningful
-        # (e.g. 403 Forbidden, 400 Bad Request) instead of masking as 502.
+        if local_available:
+            logger.warning("Gemini provider error, menggunakan fallback model lokal.")
+            return _classify_local(data, validation_ms, reason=str(exc))
         original_code = getattr(exc.__cause__, "code", None) if exc.__cause__ else None
         status_code = original_code if isinstance(original_code, int) and 400 <= original_code < 500 else 502
         raise HTTPException(status_code, detail=str(exc)) from exc
@@ -237,10 +438,12 @@ async def classify(file: UploadFile = File(...)):
         status = "classified"
     else:
         status = "other_food"
+    sensory_tags = _sensory_tags_for(candidate, analysis.description) if analysis.is_food else []
     details = {
         **analysis.model_dump(),
         "food_name": food_name,
         "category_candidate": candidate,
+        "sensory_tags": sensory_tags,
         "status": status,
     }
     result = {

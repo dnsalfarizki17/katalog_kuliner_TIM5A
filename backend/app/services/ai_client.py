@@ -29,6 +29,11 @@ class AIRateLimited(AIUnavailable):
     """AI Service menolak permintaan karena kuota atau rate limit."""
 
 
+def _is_local_fallback_ready(service_health: dict) -> bool:
+    local = service_health.get("local_models")
+    return isinstance(local, dict) and local.get("available") is True
+
+
 def _is_gemini_ready(service_health: dict) -> bool:
     provider = service_health.get("provider")
     schema_fields = service_health.get("schema_fields")
@@ -44,17 +49,16 @@ def _is_gemini_ready(service_health: dict) -> bool:
         and service_health.get("structured_output_ready") is True
         and isinstance(schema_fields, list)
         and all(field in schema_fields for field in GEMINI_SCHEMA_FIELDS)
-        and service_health.get("legacy_models_loaded") is False
     )
 
 
 def classify(image_bytes: bytes, filename: str = "image", mime_type: str = "image/jpeg") -> dict:
     s = get_settings()
     service_health = health()
-    if not _is_gemini_ready(service_health):
+    if not _is_gemini_ready(service_health) and not _is_local_fallback_ready(service_health):
         detail = service_health.get("provider_error") or service_health.get("error") or service_health.get("errors")
         detail = f" ({detail})" if detail else ""
-        raise AIUnavailable(f"Klasifikasi Gemini belum tersedia{detail}")
+        raise AIUnavailable(f"Klasifikasi AI belum tersedia{detail}")
     try:
         r = httpx.post(
             f"{s.ai_service_url.rstrip('/')}/classify",
@@ -86,7 +90,7 @@ def health() -> dict:
         if r.status_code != 200:
             return {"status": "error", "http": r.status_code}
         result = r.json()
-        if result.get("status") == "ok" and not _is_gemini_ready(result):
+        if result.get("status") == "ok" and not _is_gemini_ready(result) and not _is_local_fallback_ready(result):
             return {
                 **result,
                 "status": "legacy_service",

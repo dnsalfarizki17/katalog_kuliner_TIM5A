@@ -100,6 +100,8 @@ def asset_out(d: Dish) -> dict | None:
 
 def dish_card(d: Dish) -> dict:
     prim = next((i for i in d.images if i.is_primary), d.images[0] if d.images else None)
+    story_text = (d.story or "").strip()
+    story_excerpt = (story_text[:130].rstrip() + "…") if len(story_text) > 130 else (story_text or None)
     return {
         "work_id": d.work_id,
         "id": d.id,
@@ -111,6 +113,16 @@ def dish_card(d: Dish) -> dict:
         "is_demo": d.is_demo,
         "image_url": f"/api/images/{prim.id}" if prim else None,
         "token_id": d.asset.token_id if d.asset else None,
+        "story": story_text or None,
+        "story_excerpt": story_excerpt,
+        "source_summary": d.facts[0].citation if d.facts else None,
+        "license": {"code": d.license.code, "name": d.license.name} if d.license else None,
+        "owner_address": d.asset.creator_address if d.asset else None,
+        "contract_address": d.asset.contract_address if d.asset else None,
+        "chain_id": d.asset.chain_id if d.asset else None,
+        "mint_tx_hash": d.asset.mint_tx_hash if d.asset else None,
+        "token_uri": d.asset.token_uri if d.asset else d.token_uri,
+        "minted_at": d.asset.minted_at.isoformat() if d.asset and d.asset.minted_at else None,
     }
 
 

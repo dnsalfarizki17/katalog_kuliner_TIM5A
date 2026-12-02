@@ -45,6 +45,7 @@ def _prediction_summary(d: Dish) -> dict | None:
         "predicted": p.predicted_slug,
         "confidence": p.confidence,
         "food_name": (p.details or {}).get("food_name"),
+        "sensory_tags": (p.details or {}).get("sensory_tags"),
         "final_category_slug": d.category.slug if d.category else None,
         "human_corrected": any(x.corrected_category_id for x in d.predictions),
     }

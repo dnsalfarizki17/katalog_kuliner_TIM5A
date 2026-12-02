@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import Category, Dish, DishImage, DishStatus, User
+from ..models import BlockchainAsset, Category, Dish, DishImage, DishStatus, User
 from ..security import bearer, get_optional_user
 from ..serializers import PUBLIC_STATUSES, asset_out, can_view, dish_card, dish_detail
 from ..services import ai_client, chain, ipfs
@@ -61,10 +61,25 @@ def gallery(
     page_size: int = Query(default=12, ge=1, le=48),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Dish).where(Dish.status.in_(PUBLIC_STATUSES))
+    stmt = (
+        select(Dish)
+        .outerjoin(BlockchainAsset, Dish.id == BlockchainAsset.dish_id)
+        .where(Dish.status.in_(PUBLIC_STATUSES))
+    )
     if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Dish.name.ilike(like), Dish.origin_region.ilike(like), Dish.work_id.ilike(like)))
+        q_clean = q.strip()
+        like = f"%{q_clean}%"
+        search_filters = [
+            Dish.name.ilike(like),
+            Dish.origin_region.ilike(like),
+            Dish.work_id.ilike(like),
+            BlockchainAsset.creator_address.ilike(like),
+            BlockchainAsset.curator_address.ilike(like),
+        ]
+        q_token = q_clean.lstrip("#")
+        if q_token.isdigit():
+            search_filters.append(BlockchainAsset.token_id == int(q_token))
+        stmt = stmt.where(or_(*search_filters))
     if category:
         stmt = stmt.join(Category, Dish.category_id == Category.id).where(Category.slug == category)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))

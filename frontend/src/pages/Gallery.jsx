@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
-import { DishCard, Loading, Notice } from "../components";
+import { DishCard, Loading, NFTDetailModal, Notice } from "../components";
 
 export default function Gallery() {
   const [sp, setSp] = useSearchParams();
@@ -10,9 +10,10 @@ export default function Gallery() {
   const [data, setData] = useState(null);
   const [cats, setCats] = useState(null);
   const [err, setErr] = useState("");
+  const [selectedDish, setSelectedDish] = useState(null);
   const timer = useRef();
 
-  useEffect(() => { api("/api/categories", { auth: false }).then(setCats).catch(() => {}); }, []);
+  useEffect(() => { api("/api/categories", { auth: false }).then(setCats).catch(() => { }); }, []);
   useEffect(() => {
     setData(null); setErr("");
     const p = new URLSearchParams({ page, page_size: 12 });
@@ -40,7 +41,7 @@ export default function Gallery() {
       <div className="filters">
         <div style={{ flex: "1 1 260px" }}>
           <label htmlFor="cari" className="visually-hidden">Cari hidangan</label>
-          <input id="cari" type="search" placeholder="Cari nama, daerah, atau ID karya" value={text} onChange={(e) => onSearch(e.target.value)} />
+          <input id="cari" type="search" placeholder="Cari nama, daerah, ID karya, #TokenID, atau pemilik (0x…)" value={text} onChange={(e) => onSearch(e.target.value)} />
         </div>
         <button className="chip" aria-pressed={!kategori} onClick={() => update({ kategori: "", hal: "" })}>Semua</button>
         {(cats?.categories || []).map((c) => (
@@ -50,7 +51,8 @@ export default function Gallery() {
       <Notice kind="error">{err}</Notice>
       {!data && !err && <Loading what="galeri" />}
       {data && data.items.length === 0 && <p className="muted" data-testid="empty">Tidak ada karya yang cocok. Ubah kata kunci atau kategori.</p>}
-      <div className="grid">{(data?.items || []).map((d) => <DishCard key={d.work_id} d={d} />)}</div>
+      <div className="grid">{(data?.items || []).map((d) => <DishCard key={d.work_id} d={d} onQuickView={setSelectedDish} />)}</div>
+      {selectedDish && <NFTDetailModal dish={selectedDish} onClose={() => setSelectedDish(null)} />}
       {data && data.total > data.page_size && (
         <nav className="pager" aria-label="Halaman">
           <button className="btn ghost sm" disabled={page <= 1} onClick={() => update({ hal: String(page - 1) })}>Sebelumnya</button>
