@@ -1,0 +1,236 @@
+MANIFEST DATASET KULINER LOKAL SAMARINDA
+Kelompok: Kelompok 7 (D4 Teknik Informatika Multimedia)
+Tema: P7 Katalog Pengetahuan Kuliner Lokal Terpadu (Galeri Kuliner Nasional)
+Format Gambar: .jpg / .jpeg / .png / .webp (RGB, 224x224 px setelah praproses)
+
+1. Target Distribusi Kelas & Partisi Dataset (Standar Referensi):
+   - nasi-kuning-samarinda (Nasi Kuning Samarinda) : 50 train | 10 val | 10 test | Target Total: 70
+   - ayam-cincane          (Ayam Cincane)          : 50 train | 10 val | 10 test | Target Total: 70
+   - amplang-samarinda     (Amplang Samarinda)     : 50 train | 10 val | 10 test | Target Total: 70
+   - Target Total Keseluruhan: 210 citra foto nyata
+
+   (Batas minimum mutlak sistem make_splits.py: >= 30 foto/kelas dan >= 5 group_id berbeda/kelas,
+    dengan >= 10 test/kelas serta >= 30 test total. Untuk hasil terbaik gunakan target 70 foto/kelas.)
+
+2. Protokol Pembagian Data (make_splits.py):
+   - Partisi train (150 citra / ~71.4%)
+   - Partisi validation (30 citra / ~14.3%)
+   - Partisi test independen (30 citra / ~14.3%, 10 per kelas)
+   - Pembagian dilakukan berbasis group_id (objek/sesi/sumber) SEBELUM augmentasi untuk mencegah data leakage.
+   - Duplikat persis (SHA-256) dan hampir-duplikat (dHash Hamming <= 5) otomatis digabung ke satu grup.
+
+3. Sumber Data & Lisensi (Diisi saat foto nyata dikumpulkan):
+   - Sumber: Dokumentasi mandiri anggota kelompok / kontributor lokal dengan izin tertulis / repositori citra terbuka berlisensi sah.
+   - Kode Lisensi Valid (config/licenses.json): CC-BY-SA-4.0 | CC-BY-4.0 | CC-BY-NC-4.0 | CC0-1.0 | IZIN-PEMILIK
+   - Lokasi Foto Mentah:
+     * AI/dataset/raw/nasi-kuning-samarinda/
+     * AI/dataset/raw/ayam-cincane/
+     * AI/dataset/raw/amplang-samarinda/
+   - Metadata per foto wajib dicatat di: AI/dataset/manifest.csv (mengacu AI/dataset/MANIFEST_SPEC.md).
+   - Prapemrosesan & Audit:
+     * Audit integritas & duplikasi (audit_dataset.py)
+     * Split & statistik normalisasi train-only (make_splits.py -> AI/models/preprocess.json)
+     * Resize short-side 256 px -> center-crop 224x224 px RGB, normalisasi train/ImageNet.
+
+4. Catatan Penggantian Data SMOKE:
+   - Saat foto nyata sudah siap, hapus file gambar sintetis (*_g00_*.jpg .. *_g11_*.jpg) di AI/dataset/raw/<kelas>/
+     dan ganti isi AI/dataset/manifest.csv dengan baris foto nyata sebelum menjalankan audit_dataset.py & make_splits.py.
+001.jpg | nasi-kuning-samarinda | https://nomorsatukaltim.disway.id/hiburan-dan-gaya-hidup/read/41968/resep-membuat-nasi-kuning-khas-samarinda-yang-sedap-maknyos-bikin-ketagihan | Riset Akademik Non-Komersial
+002.jpg | nasi-kuning-samarinda | https://www.tokopedia.com/blog/makanan-khas-samarinda-tvl/ | Riset Akademik Non-Komersial
+003.jpg | nasi-kuning-samarinda | https://kaltimfaktual.co/4-fakta-unik-nasi-kuning-ala-samarinda-dari-bumbu-hingga-lauk-pendampingnya/ | Riset Akademik Non-Komersial
+004.jpg | nasi-kuning-samarinda | https://id.pinterest.com/pin/nasi-kuning-samarinda-indonesian-food--305963368449860834/ | Riset Akademik Non-Komersial
+005.jpg | nasi-kuning-samarinda | https://id.pinterest.com/pin/350014202303628277/ | Riset Akademik Non-Komersial
+006.jpg | nasi-kuning-samarinda | https://www.pinterest.com/pin/384494886938756370/ | Riset Akademik Non-Komersial
+007.jpg | nasi-kuning-samarinda | https://travel.tribunnews.com/2025/04/21/itinerary-wisata-kuliner-samarinda-2-hari-1-malam-kunjungi-kedai-sabindo-hingga-nasi-kuning-ijay | Riset Akademik Non-Komersial
+008.jpg | nasi-kuning-samarinda | https://nativeindonesia.com/kuliner-samarinda/ | Riset Akademik Non-Komersial
+009.jpg | nasi-kuning-samarinda | https://www.kompas.com/tag/resep-nasi-kuning-samarinda | Riset Akademik Non-Komersial
+010.jpg | nasi-kuning-samarinda | https://www.merahputih.com/post/read/nasi-kuning-menu-sarapan-yang-jadi-ikon-kuliner-samarinda | Riset Akademik Non-Komersial
+011.jpg | nasi-kuning-samarinda | https://teropongmedia.id/cara-membuat-nasi-kuning-rice-cooker-mudah-dan-nikmat/ | Riset Akademik Non-Komersial
+012.jpg | nasi-kuning-samarinda | https://arusbawah.co/rekomendasi-7-warung-nasi-kuning-di-samarinda-cocok-untuk-sarapan-hingga-kuliner-malam | Riset Akademik Non-Komersial
+013.jpg | nasi-kuning-samarinda | https://menukuliner.net/katalog/nasi-kuning-ikan-haruan-di-samarinda | Riset Akademik Non-Komersial
+014.jpg | nasi-kuning-samarinda | https://www.astronauts.id/blog/resep-nasi-kuning-rice-cooker-praktis-untuk-pemula/ | Riset Akademik Non-Komersial
+015.jpg | nasi-kuning-samarinda | https://resepkuenastar.blogspot.com/ | Riset Akademik Non-Komersial
+016.jpg | nasi-kuning-samarinda | https://kalbarterkini.pikiran-rakyat.com/ragam/pr-1636969843/resep-sarapan-nasi-kuning-pulen-khas-samarinda-kalimantan-timur | Riset Akademik Non-Komersial
+017.jpg | nasi-kuning-samarinda | https://www.kompas.com/food/read/2026/05/08/100000075/resep-nasi-kuning-tradisional-ala-rumahan-pulen-dan-anti-gagal | Riset Akademik Non-Komersial
+018.jpg | nasi-kuning-samarinda | https://kaltim.tribunnews.com/tribun-etam/1128660/5-tempat-makan-nasi-kuning-di-samarinda-terkenal-dan-enak-ada-yang-suka-dikunjungi-artis | Riset Akademik Non-Komersial
+019.jpg | nasi-kuning-samarinda | https://menukuliner.net/katalog/nasi-kuning-ikan-di-jakarta | Riset Akademik Non-Komersial
+020.jpg | nasi-kuning-samarinda | https://www.sapos.co.id/berita/2456981546/nasi-kuning-iwak-haruan-kuliner-tradisional-yang-kini-tersedia-sepanjang-waktu-di-samarinda | Riset Akademik Non-Komersial
+021.jpg | nasi-kuning-samarinda | https://rri.co.id/kuliner/796540/contact.html | Riset Akademik Non-Komersial
+022.jpg | nasi-kuning-samarinda | https://masakanirishbella.blogspot.com/2022/09/menu-nasi-kuning.html | Riset Akademik Non-Komersial
+023.jpg | nasi-kuning-samarinda | https://www.maskulin.com.my/nasi-tak-berdosa-sebabkan-anda-gemuk-nak-kurus-makan-nasi-ikut-cara-coach-ini-kongsi/ | Riset Akademik Non-Komersial
+024.jpg | nasi-kuning-samarinda | https://id.pinterest.com/pin/932315560353038484/ | Riset Akademik Non-Komersial
+025.jpg | nasi-kuning-samarinda | https://www.genpi.co/travel/205873/resep-sambal-terung-makan-pakai-nasi-telur-ceplok-makin-nikmat | Riset Akademik Non-Komersial
+026.jpg | nasi-kuning-samarinda | https://www.munikresto.com/category/nasi-box/ | Riset Akademik Non-Komersial
+027.jpg | nasi-kuning-samarinda | https://vasaellablake.blogspot.com/2022/08/jenis-nasi-di-malaysia.html | Riset Akademik Non-Komersial
+028.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/2497200 | Riset Akademik Non-Komersial
+029.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/24229940 | Riset Akademik Non-Komersial
+030.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/15204265 | Riset Akademik Non-Komersial
+031.jpg | nasi-kuning-samarinda | http://cookpad.com/id/resep/26483658 | Riset Akademik Non-Komersial
+032.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26469334 | Riset Akademik Non-Komersial
+033.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/13267491 | Riset Akademik Non-Komersial
+034.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/6975878 | Riset Akademik Non-Komersial
+035.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/17237013 | Riset Akademik Non-Komersial
+036.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/25757363 | Riset Akademik Non-Komersial
+037.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/25206319 | Riset Akademik Non-Komersial
+038.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/17221235 | Riset Akademik Non-Komersial
+039.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/15034890 | Riset Akademik Non-Komersial
+040.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/17277141 | Riset Akademik Non-Komersial
+041.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/17094963 | Riset Akademik Non-Komersial
+042.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/25312758 | Riset Akademik Non-Komersial
+043.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/13132164 | Riset Akademik Non-Komersial
+044.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/24758180 | Riset Akademik Non-Komersial
+045.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/23970339 | Riset Akademik Non-Komersial
+046.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/14824272 | Riset Akademik Non-Komersial
+047.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/25571135 | Riset Akademik Non-Komersial
+048.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/3497392 | Riset Akademik Non-Komersial
+049.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26923219 | Riset Akademik Non-Komersial
+050.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26020738 | Riset Akademik Non-Komersial
+051.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26882579 | Riset Akademik Non-Komersial
+052.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/25549382 | Riset Akademik Non-Komersial
+053.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26495191 | Riset Akademik Non-Komersial
+054.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26923812 | Riset Akademik Non-Komersial
+055.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/24368082 | Riset Akademik Non-Komersial
+056.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26865933 | Riset Akademik Non-Komersial
+057.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26892520 | Riset Akademik Non-Komersial
+058.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26854491 | Riset Akademik Non-Komersial
+059.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/25609633 | Riset Akademik Non-Komersial
+060.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26568570 | Riset Akademik Non-Komersial
+061.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26791498 | Riset Akademik Non-Komersial
+062.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26692509 | Riset Akademik Non-Komersial
+063.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26705985 | Riset Akademik Non-Komersial
+064.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26663752 | Riset Akademik Non-Komersial
+065.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26648273 | Riset Akademik Non-Komersial
+066.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26589678 | Riset Akademik Non-Komersial
+067.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/26544672 | Riset Akademik Non-Komersial
+068.jpg | nasi-kuning-samarinda | https://cookpad.com/id/resep/25908834 | Riset Akademik Non-Komersial
+001.jpg | ayam-cincane | https://cookpad.com/id/resep/176969 | Riset Akademik Non-Komersial
+002.jpg | ayam-cincane | https://cookpad.com/id/resep/16137851 | Riset Akademik Non-Komersial
+003.jpg | ayam-cincane | https://cookpad.com/id/resep/24669977 | Riset Akademik Non-Komersial
+004.jpg | ayam-cincane | https://cookpad.com/id/resep/15842617 | Riset Akademik Non-Komersial
+005.jpg | ayam-cincane | https://cookpad.com/id/resep/25695706 | Riset Akademik Non-Komersial
+006.jpg | ayam-cincane | https://cookpad.com/id/resep/25326963 | Riset Akademik Non-Komersial
+007.jpg | ayam-cincane | https://cookpad.com/id/resep/25202731 | Riset Akademik Non-Komersial
+008.jpg | ayam-cincane | https://cookpad.com/id/resep/24672942 | Riset Akademik Non-Komersial
+009.jpg | ayam-cincane | https://cookpad.com/id/resep/16272111 | Riset Akademik Non-Komersial
+010.jpg | ayam-cincane | https://cookpad.com/id/resep/16758455 | Riset Akademik Non-Komersial
+011.jpg | ayam-cincane | https://cookpad.com/id/resep/16995769 | Riset Akademik Non-Komersial
+012.jpg | ayam-cincane | https://cookpad.com/id/resep/16825782 | Riset Akademik Non-Komersial
+013.jpg | ayam-cincane | https://cookpad.com/id/resep/16808348 | Riset Akademik Non-Komersial
+014.jpg | ayam-cincane | https://cookpad.com/id/resep/16753360 | Riset Akademik Non-Komersial
+015.jpg | ayam-cincane | https://cookpad.com/id/resep/16661352 | Riset Akademik Non-Komersial
+016.jpg | ayam-cincane | https://cookpad.com/id/resep/16627304 | Riset Akademik Non-Komersial
+017.jpg | ayam-cincane | https://cookpad.com/id/resep/16577785 | Riset Akademik Non-Komersial
+018.jpg | ayam-cincane | https://cookpad.com/id/resep/16588794 | Riset Akademik Non-Komersial
+019.jpg | ayam-cincane | https://cookpad.com/id/resep/16577911 | Riset Akademik Non-Komersial
+020.jpg | ayam-cincane | https://cookpad.com/id/resep/16573420 | Riset Akademik Non-Komersial
+021.jpg | ayam-cincane | https://cookpad.com/id/resep/16580504 | Riset Akademik Non-Komersial
+022.jpg | ayam-cincane | https://cookpad.com/id/resep/16578126 | Riset Akademik Non-Komersial
+023.jpg | ayam-cincane | https://cookpad.com/id/resep/16580111 | Riset Akademik Non-Komersial
+024.jpg | ayam-cincane | https://cookpad.com/id/resep/16502184 | Riset Akademik Non-Komersial
+025.jpg | ayam-cincane | https://cookpad.com/id/resep/16492092 | Riset Akademik Non-Komersial
+026.jpg | ayam-cincane | https://cookpad.com/id/resep/16495309 | Riset Akademik Non-Komersial
+027.jpg | ayam-cincane | https://cookpad.com/id/resep/16496991 | Riset Akademik Non-Komersial
+028.jpg | ayam-cincane | https://cookpad.com/id/resep/16496613 | Riset Akademik Non-Komersial
+029.jpg | ayam-cincane | https://cookpad.com/id/resep/16496775 | Riset Akademik Non-Komersial
+030.jpg | ayam-cincane | https://cookpad.com/id/resep/16493361 | Riset Akademik Non-Komersial
+031.jpg | ayam-cincane | https://cookpad.com/id/resep/16493515 | Riset Akademik Non-Komersial
+032.jpg | ayam-cincane | https://cookpad.com/id/resep/16493620 | Riset Akademik Non-Komersial
+033.jpg | ayam-cincane | https://cookpad.com/id/resep/16489311 | Riset Akademik Non-Komersial
+034.jpg | ayam-cincane | https://cookpad.com/id/resep/16492698 | Riset Akademik Non-Komersial
+035.jpg | ayam-cincane | https://cookpad.com/id/resep/16492058 | Riset Akademik Non-Komersial
+036.jpg | ayam-cincane | https://cookpad.com/id/resep/15969319 | Riset Akademik Non-Komersial
+037.jpg | ayam-cincane | https://cookpad.com/id/resep/16490116 | Riset Akademik Non-Komersial
+038.jpg | ayam-cincane | https://cookpad.com/id/resep/16259195 | Riset Akademik Non-Komersial
+039.jpg | ayam-cincane | https://cookpad.com/id/resep/16133216 | Riset Akademik Non-Komersial
+040.jpg | ayam-cincane | https://cookpad.com/id/resep/15888469 | Riset Akademik Non-Komersial
+041.jpg | ayam-cincane | https://cookpad.com/id/resep/15786608 | Riset Akademik Non-Komersial
+042.jpg | ayam-cincane | https://cookpad.com/id/resep/15748336 | Riset Akademik Non-Komersial
+043.jpg | ayam-cincane | https://cookpad.com/id/resep/15762349 | Riset Akademik Non-Komersial
+044.jpg | ayam-cincane | https://cookpad.com/id/resep/15372627 | Riset Akademik Non-Komersial
+045.jpg | ayam-cincane | https://cookpad.com/id/resep/15324982 | Riset Akademik Non-Komersial
+046.jpg | ayam-cincane | https://cookpad.com/id/resep/14090323 | Riset Akademik Non-Komersial
+047.jpg | ayam-cincane | https://cookpad.com/id/resep/13627293 | Riset Akademik Non-Komersial
+048.jpg | ayam-cincane | https://cookpad.com/id/resep/14003092 | Riset Akademik Non-Komersial
+049.jpg | ayam-cincane | https://cookpad.com/id/resep/13972440 | Riset Akademik Non-Komersial
+050.jpg | ayam-cincane | https://cookpad.com/id/resep/13526203 | Riset Akademik Non-Komersial
+051.jpg | ayam-cincane | https://cookpad.com/id/resep/13273991 | Riset Akademik Non-Komersial
+052.jpg | ayam-cincane | https://cookpad.com/id/resep/13075484 | Riset Akademik Non-Komersial
+053.jpg | ayam-cincane | https://cookpad.com/id/resep/12678939 | Riset Akademik Non-Komersial
+054.jpg | ayam-cincane | https://cookpad.com/id/resep/12353903 | Riset Akademik Non-Komersial
+055.jpg | ayam-cincane | https://cookpad.com/id/resep/12033414 | Riset Akademik Non-Komersial
+056.jpg | ayam-cincane | https://cookpad.com/id/resep/11132395 | Riset Akademik Non-Komersial
+057.jpg | ayam-cincane | https://cookpad.com/id/resep/10553287 | Riset Akademik Non-Komersial
+058.jpg | ayam-cincane | https://cookpad.com/id/resep/8734346 | Riset Akademik Non-Komersial
+059.jpg | ayam-cincane | https://cookpad.com/id/resep/7652132 | Riset Akademik Non-Komersial
+060.jpg | ayam-cincane | https://cookpad.com/id/resep/7648942 | Riset Akademik Non-Komersial
+061.jpg | ayam-cincane | https://cookpad.com/id/resep/7650158 | Riset Akademik Non-Komersial
+062.jpg | ayam-cincane | https://cookpad.com/id/resep/6577849 | Riset Akademik Non-Komersial
+063.jpg | ayam-cincane | https://cookpad.com/id/resep/6599141 | Riset Akademik Non-Komersial
+064.jpg | ayam-cincane | https://cookpad.com/id/resep/5618582 | Riset Akademik Non-Komersial
+065.jpg | ayam-cincane | https://cookpad.com/id/resep/5627160 | Riset Akademik Non-Komersial
+066.jpg | ayam-cincane | https://cookpad.com/id/resep/4783442 | Riset Akademik Non-Komersial
+067.jpg | ayam-cincane | https://cookpad.com/id/resep/4611712 | Riset Akademik Non-Komersial
+068.jpg | ayam-cincane | https://cookpad.com/id/resep/4611448 | Riset Akademik Non-Komersial
+001.jpg | amplang-samarinda | https://cookpad.com/id/resep/26795769 | Riset Akademik Non-Komersial
+002.jpg | amplang-samarinda | https://cookpad.com/id/resep/25815106 | Riset Akademik Non-Komersial
+003.jpg | amplang-samarinda | https://cookpad.com/id/resep/22597225 | Riset Akademik Non-Komersial
+004.jpg | amplang-samarinda | https://cookpad.com/id/resep/17219521 | Riset Akademik Non-Komersial
+005.jpg | amplang-samarinda | https://cookpad.com/id/resep/17050086 | Riset Akademik Non-Komersial
+006.jpg | amplang-samarinda | https://cookpad.com/id/resep/15906192 | Riset Akademik Non-Komersial
+007.jpg | amplang-samarinda | https://cookpad.com/id/resep/16637229 | Riset Akademik Non-Komersial
+008.jpg | amplang-samarinda | https://cookpad.com/id/resep/16640255 | Riset Akademik Non-Komersial
+009.jpg | amplang-samarinda | https://cookpad.com/id/resep/16633656 | Riset Akademik Non-Komersial
+010.jpg | amplang-samarinda | https://cookpad.com/id/resep/16633738 | Riset Akademik Non-Komersial
+011.jpg | amplang-samarinda | https://cookpad.com/id/resep/16631118 | Riset Akademik Non-Komersial
+012.jpg | amplang-samarinda | https://cookpad.com/id/resep/16629687 | Riset Akademik Non-Komersial
+013.jpg | amplang-samarinda | https://cookpad.com/id/resep/16447410 | Riset Akademik Non-Komersial
+014.jpg | amplang-samarinda | https://cookpad.com/id/resep/15938433 | Riset Akademik Non-Komersial
+015.jpg | amplang-samarinda | https://cookpad.com/id/resep/15951279 | Riset Akademik Non-Komersial
+016.jpg | amplang-samarinda | https://cookpad.com/id/resep/15947984 | Riset Akademik Non-Komersial
+017.jpg | amplang-samarinda | https://cookpad.com/id/resep/15941059 | Riset Akademik Non-Komersial
+018.jpg | amplang-samarinda | https://cookpad.com/id/resep/15937563 | Riset Akademik Non-Komersial
+019.jpg | amplang-samarinda | https://cookpad.com/id/resep/15809522 | Riset Akademik Non-Komersial
+020.jpg | amplang-samarinda | https://cookpad.com/id/resep/15724139 | Riset Akademik Non-Komersial
+021.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702501 | Riset Akademik Non-Komersial
+022.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702360 | Riset Akademik Non-Komersial
+023.jpg | amplang-samarinda | https://cookpad.com/id/resep/15703705 | Riset Akademik Non-Komersial
+024.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702710 | Riset Akademik Non-Komersial
+025.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702104 | Riset Akademik Non-Komersial
+026.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702453 | Riset Akademik Non-Komersial
+027.jpg | amplang-samarinda | https://cookpad.com/id/resep/15701860 | Riset Akademik Non-Komersial
+028.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702067 | Riset Akademik Non-Komersial
+029.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702861 | Riset Akademik Non-Komersial
+030.jpg | amplang-samarinda | https://cookpad.com/id/resep/15703584 | Riset Akademik Non-Komersial
+031.jpg | amplang-samarinda | https://cookpad.com/id/resep/15701695 | Riset Akademik Non-Komersial
+032.jpg | amplang-samarinda | https://cookpad.com/id/resep/15699739 | Riset Akademik Non-Komersial
+033.jpg | amplang-samarinda | https://cookpad.com/id/resep/15702079 | Riset Akademik Non-Komersial
+034.jpg | amplang-samarinda | https://cookpad.com/id/resep/15689327 | Riset Akademik Non-Komersial
+035.jpg | amplang-samarinda | https://cookpad.com/id/resep/15699011 | Riset Akademik Non-Komersial
+036.jpg | amplang-samarinda | https://cookpad.com/id/resep/15692141 | Riset Akademik Non-Komersial
+037.jpg | amplang-samarinda | https://cookpad.com/id/resep/15696202 | Riset Akademik Non-Komersial
+038.jpg | amplang-samarinda | https://cookpad.com/id/resep/15697103 | Riset Akademik Non-Komersial
+039.jpg | amplang-samarinda | https://cookpad.com/id/resep/15690642 | Riset Akademik Non-Komersial
+040.jpg | amplang-samarinda | https://cookpad.com/id/resep/15694653 | Riset Akademik Non-Komersial
+041.jpg | amplang-samarinda | https://cookpad.com/id/resep/15690482 | Riset Akademik Non-Komersial
+042.jpg | amplang-samarinda | https://cookpad.com/id/resep/15693820 | Riset Akademik Non-Komersial
+043.jpg | amplang-samarinda | https://cookpad.com/id/resep/15691830 | Riset Akademik Non-Komersial
+044.jpg | amplang-samarinda | https://cookpad.com/id/resep/15071656 | Riset Akademik Non-Komersial
+045.jpg | amplang-samarinda | https://cookpad.com/id/resep/14973381 | Riset Akademik Non-Komersial
+046.jpg | amplang-samarinda | https://cookpad.com/id/resep/14203728 | Riset Akademik Non-Komersial
+047.jpg | amplang-samarinda | https://cookpad.com/id/resep/13475912 | Riset Akademik Non-Komersial
+048.jpg | amplang-samarinda | https://cookpad.com/id/resep/13386621 | Riset Akademik Non-Komersial
+049.jpg | amplang-samarinda | https://cookpad.com/id/resep/12617054 | Riset Akademik Non-Komersial
+050.jpg | amplang-samarinda | https://cookpad.com/id/resep/12195736 | Riset Akademik Non-Komersial
+051.jpg | amplang-samarinda | https://cookpad.com/id/resep/11234522 | Riset Akademik Non-Komersial
+052.jpg | amplang-samarinda | https://cookpad.com/id/resep/11166356 | Riset Akademik Non-Komersial
+053.jpg | amplang-samarinda | https://cookpad.com/id/resep/11147886 | Riset Akademik Non-Komersial
+054.jpg | amplang-samarinda | https://cookpad.com/id/resep/11140402 | Riset Akademik Non-Komersial
+055.jpg | amplang-samarinda | https://cookpad.com/id/resep/9766261 | Riset Akademik Non-Komersial
+056.jpg | amplang-samarinda | https://cookpad.com/id/resep/8799324 | Riset Akademik Non-Komersial
+057.jpg | amplang-samarinda | https://cookpad.com/id/resep/8671692 | Riset Akademik Non-Komersial
+058.jpg | amplang-samarinda | https://cookpad.com/id/resep/6705504 | Riset Akademik Non-Komersial
+059.jpg | amplang-samarinda | https://cookpad.com/id/resep/5342752 | Riset Akademik Non-Komersial
+060.jpg | amplang-samarinda | https://cookpad.com/id/resep/5217295 | Riset Akademik Non-Komersial
+061.jpg | amplang-samarinda | https://cookpad.com/id/resep/3655133 | Riset Akademik Non-Komersial
+062.jpg | amplang-samarinda | https://cookpad.com/id/resep/3528706 | Riset Akademik Non-Komersial
+063.jpg | amplang-samarinda | https://cookpad.com/id/resep/823710 | Riset Akademik Non-Komersial

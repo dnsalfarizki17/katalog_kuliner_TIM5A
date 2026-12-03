@@ -1,0 +1,7 @@
+{
+  "terms": ["ayam cincane", "ayam cincane samarinda", "ayam cincane bakar", "ayam cincane khas kalimantan", "resep ayam cincane"],
+  "pages": 4,
+  "must": ["cincane"],
+  "mustnot": ["cemani"],
+  "out": "cand_cincane.json"
+}

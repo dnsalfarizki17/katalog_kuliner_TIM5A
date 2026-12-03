@@ -1,0 +1,7 @@
+{
+  "terms": ["nasi kuning", "nasi kuning samarinda", "nasi kuning magic com", "nasi kuning tumpeng"],
+  "pages": 3,
+  "must": ["nasi kuning"],
+  "mustnot": ["putih", "goreng", "uduk", "beras", "lemak"],
+  "out": "cand_nasi.json"
+}

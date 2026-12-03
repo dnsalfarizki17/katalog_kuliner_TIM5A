@@ -1,0 +1,7 @@
+{
+  "terms": ["amplang", "kerupuk amplang", "amplang ikan tenggiri", "amplang samarinda", "kuku macan"],
+  "pages": 4,
+  "must": ["amplang"],
+  "mustnot": [],
+  "out": "cand_amplang.json"
+}
