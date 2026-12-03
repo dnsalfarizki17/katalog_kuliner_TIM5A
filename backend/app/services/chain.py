@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from web3 import Web3
-from web3.exceptions import ContractLogicError, TransactionNotFound
+from web3.exceptions import ContractCustomError, ContractLogicError, TransactionNotFound
 from web3.logs import DISCARD
 
 from ..config import REPO_ROOT, get_settings
@@ -21,6 +21,10 @@ class ChainUnavailable(RuntimeError):
 
 
 class TokenNotFoundOnChain(ChainUnavailable):
+    pass
+
+
+class MintSimulationFailed(RuntimeError):
     pass
 
 
@@ -168,6 +172,85 @@ def is_work_issued(work_id: str) -> bool:
     if web.eth.chain_id != s.chain_id:
         raise ChainUnavailable(f"RPC berada di chainId {web.eth.chain_id}, diharapkan {s.chain_id}.")
     return bool(contract(web).functions.isWorkIssued(work_id).call())
+
+
+def _extract_revert_hex(err: Exception) -> str | None:
+    for arg in getattr(err, "args", ()):
+        if isinstance(arg, str) and arg.startswith("0x") and len(arg) >= 10:
+            return arg.lower()
+    msg = str(err)
+    if "0x" in msg:
+        idx = msg.find("0x")
+        cand = msg[idx:].split("'")[0].split('"')[0].split(",")[0].split(")")[0].strip().lower()
+        if len(cand) >= 10 and all(ch in "0123456789abcdef" for ch in cand[2:]):
+            return cand
+    return None
+
+
+def _decode_mint_revert(err: Exception, creator: str, work_id: str) -> str:
+    data = _extract_revert_hex(err)
+    sel = data[:10] if data else ""
+    if sel == "0x64a0ae92":
+        return (
+            f"Alamat wallet kreator ({creator}) ditolak kontrak sebagai penerima ERC-721 (ERC721InvalidReceiver): "
+            "alamat tersebut memiliki kode kontrak/EIP-7702 yang tidak mengimplementasikan onERC721Received. "
+            "Gunakan alamat wallet EOA MetaMask pribadi yang valid untuk kreator."
+        )
+    if sel == "0xe2517d3f":
+        return "Wallet penanda tangan tidak memiliki CURATOR_ROLE di smart contract."
+    known_selectors = {
+        Web3.keccak(text="InvalidCreator(address)")[:4].hex(): f"Alamat kreator ({creator}) tidak valid (zero address).",
+        Web3.keccak(text="EmptyWorkId()")[:4].hex(): "workId tidak boleh kosong.",
+        Web3.keccak(text="WorkIdTooLong(uint256)")[:4].hex(): f"workId '{work_id}' melebihi batas 64 byte.",
+        Web3.keccak(text="EmptyTokenURI()")[:4].hex(): "tokenURI tidak boleh kosong.",
+        Web3.keccak(text="TokenURITooLong(uint256)")[:4].hex(): "tokenURI melebihi batas 512 byte.",
+        Web3.keccak(text="WorkAlreadyIssued(string,uint256)")[:4].hex(): f"ID karya '{work_id}' sudah pernah diterbitkan on-chain.",
+    }
+    if sel and sel[2:] in known_selectors:
+        return known_selectors[sel[2:]]
+    return f"Simulasi mint() mengalami revert on-chain: {err}"
+
+
+def simulate_mint(creator: str, work_id: str, token_uri: str, curator: str | None = None) -> int:
+    """Validasi parameter dan simulasi eth_call mint() sebelum popup MetaMask untuk mencegah revert."""
+    if not creator or not Web3.is_address(creator):
+        raise MintSimulationFailed("Alamat wallet kreator tidak valid.")
+    creator_cs = Web3.to_checksum_address(creator)
+    if int(creator_cs, 16) == 0:
+        raise MintSimulationFailed("Alamat wallet kreator tidak boleh address(0).")
+    wid = (work_id or "").strip()
+    if not wid:
+        raise MintSimulationFailed("ID karya (workId) tidak boleh kosong.")
+    if len(wid.encode("utf-8")) > 64:
+        raise MintSimulationFailed("ID karya (workId) melebihi batas maksimal 64 byte.")
+    uri = (token_uri or "").strip()
+    if not uri:
+        raise MintSimulationFailed("tokenURI tidak boleh kosong.")
+    if len(uri.encode("utf-8")) > 512:
+        raise MintSimulationFailed("tokenURI melebihi batas maksimal 512 byte.")
+
+    s = get_settings()
+    web = w3()
+    if web.eth.chain_id != s.chain_id:
+        raise ChainUnavailable(f"RPC berada di chainId {web.eth.chain_id}, diharapkan {s.chain_id}.")
+
+    creator_code = web.eth.get_code(creator_cs)
+    if creator_code.startswith(b"\xef\x01\x00"):
+        raise MintSimulationFailed(
+            f"Alamat kreator ({creator_cs}) pada jaringan {s.chain_name} memiliki delegasi kode EIP-7702 "
+            "dan bukan penerima ERC-721 yang kompatibel (ERC721InvalidReceiver). "
+            "Ganti wallet kreator ke akun EOA MetaMask pribadi yang bersih."
+        )
+
+    c = contract(web)
+    call_opts = {}
+    if curator and Web3.is_address(curator):
+        call_opts["from"] = Web3.to_checksum_address(curator)
+    try:
+        token_id = c.functions.mint(creator_cs, wid, uri).call(call_opts)
+        return int(token_id)
+    except (ContractCustomError, ContractLogicError) as e:
+        raise MintSimulationFailed(_decode_mint_revert(e, creator_cs, wid)) from e
 
 
 def read_token(

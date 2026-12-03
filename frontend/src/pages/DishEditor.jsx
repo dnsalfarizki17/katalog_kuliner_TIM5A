@@ -159,7 +159,9 @@ export default function DishEditor() {
   const submit = () => run("submit", async () => {
     if (!walletConnected || !isExpectedRoleWallet("creator", walletAddress)) {
       throw new Error(
-        `Pengajuan makanan hanya dapat dilakukan jika MetaMask terhubung dengan akun Kreator (${ROLE_WALLETS.creator}).`
+        ROLE_WALLETS.creator
+          ? `Pengajuan makanan hanya dapat dilakukan jika MetaMask terhubung dengan akun Kreator (${ROLE_WALLETS.creator}).`
+          : "Hubungkan MetaMask Anda terlebih dahulu untuk mengajukan makanan ke kurator."
       );
     }
     await api(`/api/dishes/${id}`, { method: "PUT", body: toPayload(f) });
@@ -343,7 +345,11 @@ export default function DishEditor() {
                   <p>Pastikan foto, kategori, cerita, sumber, lisensi, dan kontributor sudah lengkap. Kurator akan memeriksa sebelum karya diterbitkan.</p>
                   {!isCreatorWalletValid && (
                     <Notice kind="warn">
-                      Pengajuan makanan wajib menggunakan MetaMask akun Kreator (<span className="mono">{ROLE_WALLETS.creator}</span>).
+                      {ROLE_WALLETS.creator ? (
+                        <>Pengajuan makanan wajib menggunakan MetaMask akun Kreator (<span className="mono">{ROLE_WALLETS.creator}</span>).</>
+                      ) : (
+                        <>Hubungkan dompet MetaMask yang bersih (EOA) untuk menerima sertifikat NFT karya.</>
+                      )}
                       {walletConnected ? (
                         <> Saat ini terhubung ke <span className="mono">{walletAddress}</span>.</>
                       ) : (

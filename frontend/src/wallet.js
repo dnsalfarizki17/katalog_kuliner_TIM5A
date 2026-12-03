@@ -1,7 +1,7 @@
 // Integrasi wallet (MetaMask / penyedia EIP-1193). Aplikasi TIDAK pernah meminta atau menyimpan private key/seed phrase.
 // Semua interaksi blockchain menggunakan window.ethereum.request() langsung (EIP-1193)
 // untuk menghindari bug ethers v6 "could not coalesce error" pada BrowserProvider/Contract.
-import { Interface, getAddress } from "ethers";
+import { Interface, getAddress, id } from "ethers";
 
 export const MINT_ABI = [
   "function mint(address creator, string workId, string uri) returns (uint256)",
@@ -20,7 +20,7 @@ const iface = new Interface(MINT_ABI);
 export const CURATOR_ROLE_HASH = "0x850d585eb7f024ccee5e68e55f2c26cc72e1e6ee456acf62135757a5eb9d4a10";
 
 export const ROLE_WALLETS = {
-  creator: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  creator: null,
   curator: "0x015f8B68771F7D3Fd819749beD6dB49c82d47d57",
 };
 
@@ -358,9 +358,75 @@ export async function checkCuratorRole(contractAddress, accountAddress) {
   }
 }
 
+function extractRevertData(err) {
+  const candidates = [
+    err?.data,
+    err?.data?.data,
+    err?.data?.originalError?.data,
+    err?.error?.data,
+    err?.info?.error?.data,
+  ];
+  for (const cand of candidates) {
+    if (typeof cand === "string" && cand.startsWith("0x") && cand.length >= 10) {
+      return cand.toLowerCase();
+    }
+  }
+  const msg = String(err?.message || "");
+  const m = msg.match(/0x[0-9a-fA-F]{8,}/);
+  return m ? m[0].toLowerCase() : null;
+}
+
+function decodeMintRevertError(err, creator, workId) {
+  const hex = extractRevertData(err);
+  const selector = hex ? hex.slice(0, 10) : "";
+  if (selector === "0x64a0ae92") {
+    return `Alamat wallet kreator (${creator}) ditolak kontrak (ERC721InvalidReceiver): alamat memiliki kode kontrak/EIP-7702 yang tidak mendukung onERC721Received. Gunakan alamat EOA MetaMask pribadi yang bersih untuk kreator.`;
+  }
+  if (selector === "0xe2517d3f") {
+    return "Wallet penanda tangan tidak memiliki CURATOR_ROLE di Smart Contract.";
+  }
+  const known = {
+    [id("InvalidCreator(address)").slice(0, 10)]: `Alamat kreator (${creator}) tidak valid (address(0)).`,
+    [id("EmptyWorkId()").slice(0, 10)]: "ID karya (workId) tidak boleh kosong.",
+    [id("WorkIdTooLong(uint256)").slice(0, 10)]: `ID karya '${workId}' melebihi batas 64 byte.`,
+    [id("EmptyTokenURI()").slice(0, 10)]: "tokenURI tidak boleh kosong.",
+    [id("TokenURITooLong(uint256)").slice(0, 10)]: "tokenURI melebihi batas 512 byte.",
+    [id("WorkAlreadyIssued(string,uint256)").slice(0, 10)]: `ID karya '${workId}' sudah pernah diterbitkan on-chain.`,
+  };
+  if (selector && known[selector]) {
+    return known[selector];
+  }
+  return `Simulasi transaksi mint() gagal (akan revert di blockchain): ${err?.shortMessage || err?.message || "alasan tidak diketahui"}`;
+}
+
 // Mengirim transaksi mint. Penandatanganan dilakukan wallet kurator; backend tidak pernah menandatangani.
 // Menggunakan window.ethereum.request() langsung untuk menghindari bug ethers v6 coalesce.
 export async function sendMint({ contractAddress, chainId, expectedSigner, creator, workId, tokenUri }) {
+  let normalizedContract;
+  let normalizedCreator;
+  try {
+    normalizedContract = getAddress(contractAddress);
+  } catch {
+    throw new WalletError("invalid_params", "Alamat Smart Contract tidak valid.");
+  }
+  try {
+    normalizedCreator = getAddress(creator);
+  } catch {
+    throw new WalletError("invalid_params", "Alamat wallet kreator penerima NFT tidak valid.");
+  }
+  if (/^0x0+$/i.test(normalizedCreator)) {
+    throw new WalletError("invalid_params", "Alamat wallet kreator tidak boleh address(0).");
+  }
+  const utf8 = new TextEncoder();
+  const trimmedWorkId = String(workId || "").trim();
+  const trimmedUri = String(tokenUri || "").trim();
+  if (!trimmedWorkId || utf8.encode(trimmedWorkId).length > 64) {
+    throw new WalletError("invalid_params", "workId tidak boleh kosong atau melebihi 64 byte.");
+  }
+  if (!trimmedUri || utf8.encode(trimmedUri).length > 512) {
+    throw new WalletError("invalid_params", "tokenURI tidak boleh kosong atau melebihi 512 byte.");
+  }
+
   const { address } = await ensureChain(chainId);
   if (expectedSigner && address.toLowerCase() !== expectedSigner.toLowerCase()) {
     throw new WalletError(
@@ -369,10 +435,10 @@ export async function sendMint({ contractAddress, chainId, expectedSigner, creat
     );
   }
   try {
-    if (!(await readCuratorRole(contractAddress, address))) {
+    if (!(await readCuratorRole(normalizedContract, address))) {
       throw new WalletError(
         "unauthorized_curator",
-        `Akun wallet ${short(address)} tidak memiliki CURATOR_ROLE di Smart Contract ${short(contractAddress)}.`
+        `Akun wallet ${short(address)} tidak memiliki CURATOR_ROLE di Smart Contract ${short(normalizedContract)}.`
       );
     }
     const activeChainId = await readChainId();
@@ -388,11 +454,21 @@ export async function sendMint({ contractAddress, chainId, expectedSigner, creat
     }
 
     // Encode data mint(creator, workId, tokenUri)
-    const mintData = iface.encodeFunctionData("mint", [creator, workId, tokenUri]);
+    const mintData = iface.encodeFunctionData("mint", [normalizedCreator, trimmedWorkId, trimmedUri]);
+
+    // Simulasi static eth_call sebelum popup MetaMask agar revert terdeteksi tanpa membuang gas SepoliaETH
+    try {
+      await window.ethereum.request({
+        method: "eth_call",
+        params: [{ from: address, to: normalizedContract, data: mintData }, "latest"],
+      });
+    } catch (simErr) {
+      throw new WalletError("mint_simulation_reverted", decodeMintRevertError(simErr, normalizedCreator, trimmedWorkId), simErr);
+    }
 
     const txParams = {
       from: address,
-      to: contractAddress,
+      to: normalizedContract,
       data: mintData,
     };
 

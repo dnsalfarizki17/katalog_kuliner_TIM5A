@@ -73,6 +73,14 @@ def prepare(dish_id: int, user: User = Depends(require_curator), db: Session = D
     if not cfg["contract_address"]:
         raise HTTPException(503, {"code": "chain_unavailable", "message": "Alamat kontrak belum dikonfigurasi."})
 
+    # Simulasi pra-transaksi sebelum upload IPFS agar parameter yang pasti revert tidak membuang pin/gas.
+    try:
+        chain.simulate_mint(creator.wallet_address, d.work_id, "ipfs://preflight-check", user.wallet_address)
+    except chain.MintSimulationFailed as e:
+        raise HTTPException(422, {"code": "mint_simulation_failed", "message": str(e)})
+    except chain.ChainUnavailable:
+        pass
+
     img_path = s.storage_dir / "images" / prim.filename
     if not img_path.exists():
         from ..config import BACKEND_ROOT, REPO_ROOT
@@ -114,6 +122,12 @@ def prepare(dish_id: int, user: User = Depends(require_curator), db: Session = D
 
     prim.cid = img_pin.cid
     token_uri = f"{base_url}/api/ipfs-local/{meta_pin.cid}" if is_local_ipfs else f"ipfs://{meta_pin.cid}"
+    try:
+        chain.simulate_mint(creator.wallet_address, d.work_id, token_uri, user.wallet_address)
+    except chain.MintSimulationFailed as e:
+        raise HTTPException(422, {"code": "mint_simulation_failed", "message": str(e)})
+    except chain.ChainUnavailable:
+        pass
     d.metadata_cid, d.metadata_sha256, d.token_uri = meta_pin.cid, meta_pin.sha256, token_uri
     d.status = DishStatus.publishing
     tx = Transaction(dish_id=d.id, kind="mint", status="prepared", chain_id=cfg["chain_id"], to_address=cfg["contract_address"], created_by=user.id)
