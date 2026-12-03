@@ -17,7 +17,7 @@ export const MINT_ABI = [
 
 // Interface ethers untuk ABI encoding saja (tidak butuh provider)
 const iface = new Interface(MINT_ABI);
-export const CURATOR_ROLE_HASH = "0x850d585eb7f024ccee5e68e55f2c26cc72e171b5f612f6899ac6f043ca8807e3";
+export const CURATOR_ROLE_HASH = "0x850d585eb7f024ccee5e68e55f2c26cc72e1e6ee456acf62135757a5eb9d4a10";
 
 export const ROLE_WALLETS = {
   creator: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
@@ -304,23 +304,46 @@ export async function ensureChain(expectedChainId) {
   return { address };
 }
 
+async function ensureContractDeployed(contractAddress) {
+  const code = await window.ethereum.request({
+    method: "eth_getCode",
+    params: [contractAddress, "latest"],
+  });
+  if (!code || code === "0x" || code === "0x0") {
+    throw new WalletError(
+      "contract_not_deployed",
+      `Smart Contract ${short(contractAddress)} tidak ditemukan pada jaringan MetaMask yang aktif. Pastikan server backend sudah di-restart dengan CONTRACT_ADDRESS terbaru dan MetaMask berada di jaringan yang benar.`
+    );
+  }
+}
+
 async function readCuratorRole(contractAddress, accountAddress) {
+  await ensureContractDeployed(contractAddress);
+
   let role = CURATOR_ROLE_HASH;
   try {
     const roleResult = await window.ethereum.request({
       method: "eth_call",
       params: [{ to: contractAddress, data: iface.encodeFunctionData("CURATOR_ROLE") }, "latest"],
     });
-    const [decodedRole] = iface.decodeFunctionResult("CURATOR_ROLE", roleResult);
-    if (decodedRole) role = decodedRole;
+    if (roleResult && roleResult !== "0x") {
+      const [decodedRole] = iface.decodeFunctionResult("CURATOR_ROLE", roleResult);
+      if (decodedRole) role = decodedRole;
+    }
   } catch {
-    // Older compatible contracts may expose only the standard role hash.
+    // Fallback ke CURATOR_ROLE_HASH standar bila kontrak tidak mengekspos getter
   }
 
   const result = await window.ethereum.request({
     method: "eth_call",
     params: [{ to: contractAddress, data: iface.encodeFunctionData("hasRole", [role, accountAddress]) }, "latest"],
   });
+  if (!result || result === "0x") {
+    throw new WalletError(
+      "contract_call_failed",
+      `Kontrak ${short(contractAddress)} mengembalikan data kosong untuk hasRole(). Pastikan alamat kontrak dan jaringan MetaMask sudah sinkron.`
+    );
+  }
   const [hasCuratorRole] = iface.decodeFunctionResult("hasRole", result);
   return Boolean(hasCuratorRole);
 }

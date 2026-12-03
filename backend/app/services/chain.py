@@ -30,23 +30,40 @@ def _abi() -> list:
     return json.loads(ABI_PATH.read_text())
 
 
-def _contract_address() -> str:
-    s = get_settings()
-    # Pada mode development / lokal (chain 31337), baca berkas deployment terkini
-    # agar selalu sinkron dengan node Hardhat yang sedang berjalan
-    dep_file = REPO_ROOT / "blockchain" / "deployments" / f"localhost-{s.chain_id}.json"
-    if dep_file.exists():
+HARDHAT_DEFAULT_CONTRACT = "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+
+
+def _deployment_file_address(chain_id: int, prefix: str = "*") -> str | None:
+    deployments_dir = REPO_ROOT / "blockchain" / "deployments"
+    if not deployments_dir.exists():
+        return None
+    for p in sorted(deployments_dir.glob(f"{prefix}-{chain_id}.json")):
         try:
-            data = json.loads(dep_file.read_text(encoding="utf-8"))
+            data = json.loads(p.read_text(encoding="utf-8"))
             if data.get("address"):
                 return Web3.to_checksum_address(data["address"])
         except Exception:
-            pass
+            continue
+    return None
+
+
+def _contract_address() -> str:
+    s = get_settings()
+    # Pada mode development / lokal (chain 31337), baca berkas deployment terkini
+    # agar selalu sinkron dengan node Hardhat yang sedang berjalan.
+    if s.chain_id == 31337:
+        local_addr = _deployment_file_address(s.chain_id, prefix="localhost")
+        if local_addr:
+            return local_addr
     if s.contract_address:
-        return Web3.to_checksum_address(s.contract_address)
-    # fallback: berkas deployment untuk chain ini
-    for p in (REPO_ROOT / "blockchain" / "deployments").glob(f"*-{s.chain_id}.json"):
-        return Web3.to_checksum_address(json.loads(p.read_text())["address"])
+        addr = Web3.to_checksum_address(s.contract_address)
+        # Jangan pernah memakai alamat default Hardhat lokal ketika target jaringan adalah Sepolia/publik.
+        if s.chain_id == 31337 or addr.lower() != HARDHAT_DEFAULT_CONTRACT.lower():
+            return addr
+    # Fallback: berkas deployment untuk chain aktif (mis. blockchain/deployments/sepolia-11155111.json).
+    dep_addr = _deployment_file_address(s.chain_id)
+    if dep_addr:
+        return dep_addr
     raise ChainUnavailable("CONTRACT_ADDRESS belum dikonfigurasi dan tidak ada berkas deployment untuk chain ini.")
 
 

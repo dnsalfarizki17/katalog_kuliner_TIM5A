@@ -63,7 +63,20 @@ export function WalletProvider({ children }) {
     [contractAddress]
   );
 
-  // Inisialisasi: periksa apakah akun sudah terhubung sebelumnya
+  // Verifikasi CURATOR_ROLE secara otomatis setiap kali akun, jaringan, atau kontrak berubah.
+  useEffect(() => {
+    if (!address || !contractAddress || !hasMetaMask) {
+      setIsCurator(null);
+      return;
+    }
+    if (expectedChainId && chainId && chainId !== expectedChainId) {
+      setIsCurator(null);
+      return;
+    }
+    verifyCurator(address, contractAddress);
+  }, [address, chainId, expectedChainId, contractAddress, hasMetaMask, verifyCurator]);
+
+  // Inisialisasi: periksa apakah akun sudah terhubung sebelumnya dan dengarkan perubahan wallet/jaringan
   useEffect(() => {
     if (!hasMetaMask) return;
 
@@ -72,7 +85,6 @@ export function WalletProvider({ children }) {
         setAddress(active.address);
         setChainId(active.chainId);
         setStatus("connected");
-        verifyCurator(active.address, contractAddress);
       }
     }).catch((err) => {
       setError(err.message || "Gagal membaca akun atau jaringan dari MetaMask.");
@@ -88,17 +100,12 @@ export function WalletProvider({ children }) {
         const newAddress = getAddress(accounts[0]);
         setAddress(newAddress);
         setStatus("connected");
-        verifyCurator(newAddress, contractAddress);
       }
     };
 
     const handleChainChanged = (hexChainId) => {
       const newChainId = parseInt(hexChainId, 16);
       setChainId(newChainId);
-      // ethers merekomendasikan reload atau update state
-      if (address) {
-        verifyCurator(address, contractAddress);
-      }
     };
 
     const handleDisconnect = () => {
@@ -120,7 +127,7 @@ export function WalletProvider({ children }) {
         window.ethereum.removeListener("disconnect", handleDisconnect);
       }
     };
-  }, [hasMetaMask, contractAddress, verifyCurator]);
+  }, [hasMetaMask]);
 
   const connect = async () => {
     setError(null);
