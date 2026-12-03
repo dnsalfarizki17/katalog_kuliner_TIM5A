@@ -1,0 +1,12 @@
+CLASSIFICATION REPORT (MobileNetV2 Transfer Learning)
+=====================================================
+Model Version : cnn-mobilenet_v2-finetune-c1f8be0f-e16
+
+                   class  precision    recall  f1-score   support
+
+   nasi-kuning-samarinda      1.00      1.00      1.00        10
+            ayam-cincane      1.00      1.00      1.00        10
+       amplang-samarinda      1.00      1.00      1.00        10
+
+                accuracy                          1.00        30
+               macro avg      1.00      1.00      1.00        30

@@ -1,8 +1,8 @@
 {
   "meta": {
     "kind": "cnn",
-    "arch": "small_cnn",
-    "mode": "scratch",
+    "arch": "mobilenet_v2",
+    "mode": "finetune",
     "classes": [
       "nasi-kuning-samarinda",
       "ayam-cincane",
@@ -10,169 +10,1482 @@
     ],
     "img_size": 224,
     "mean": [
-      0.5623684478130966,
-      0.4912434830702704,
-      0.5541891691571573
+      0.485,
+      0.456,
+      0.406
     ],
     "std": [
-      0.2695281479529309,
-      0.2439703428608765,
-      0.28867937861545073
+      0.229,
+      0.224,
+      0.225
     ],
-    "best_epoch": 12,
-    "epochs_run": 19,
+    "best_epoch": 16,
+    "epochs_run": 20,
     "val_metrics": {
-      "loss": 0.775593101978302,
-      "accuracy": 0.8333333333333334,
-      "macro_f1": 0.8222222222222223
+      "loss": 0.2512902021408081,
+      "accuracy": 0.9642857142857143,
+      "macro_f1": 0.9645191409897292,
+      "confidence_threshold": 0.65,
+      "coverage": 1.0,
+      "abstained": 0,
+      "accepted_accuracy": 0.9642857142857143,
+      "confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     "seed": 42,
-    "lr": 0.001,
+    "lr": 0.0001,
     "batch_size": 16,
-    "weights_source": "tanpa bobot pralatih (dilatih dari nol)",
-    "weights_file_sha256": null,
-    "weights_load": null,
-    "splits_sha256": "e25bb95a0e66d38e7c74e99e589b9c1b5f15e9243ad9778f779a26ff2c60a2a3",
+    "confidence_threshold": 0.65,
+    "dataset_sources": [
+      "https://arusbawah.co/rekomendasi-7-warung-nasi-kuning-di-samarinda-cocok-untuk-sarapan-hingga-kuliner-malam",
+      "https://cookpad.com/id/resep/10553287",
+      "https://cookpad.com/id/resep/11132395",
+      "https://cookpad.com/id/resep/11140402",
+      "https://cookpad.com/id/resep/11147886",
+      "https://cookpad.com/id/resep/11166356",
+      "https://cookpad.com/id/resep/11234522",
+      "https://cookpad.com/id/resep/12033414",
+      "https://cookpad.com/id/resep/12195736",
+      "https://cookpad.com/id/resep/12353903",
+      "https://cookpad.com/id/resep/12617054",
+      "https://cookpad.com/id/resep/13075484",
+      "https://cookpad.com/id/resep/13267491",
+      "https://cookpad.com/id/resep/13273991",
+      "https://cookpad.com/id/resep/13386621",
+      "https://cookpad.com/id/resep/13475912",
+      "https://cookpad.com/id/resep/13526203",
+      "https://cookpad.com/id/resep/13627293",
+      "https://cookpad.com/id/resep/13972440",
+      "https://cookpad.com/id/resep/14003092",
+      "https://cookpad.com/id/resep/14090323",
+      "https://cookpad.com/id/resep/14203728",
+      "https://cookpad.com/id/resep/14824272",
+      "https://cookpad.com/id/resep/15034890",
+      "https://cookpad.com/id/resep/15071656",
+      "https://cookpad.com/id/resep/15324982",
+      "https://cookpad.com/id/resep/15372627",
+      "https://cookpad.com/id/resep/15689327",
+      "https://cookpad.com/id/resep/15690482",
+      "https://cookpad.com/id/resep/15690642",
+      "https://cookpad.com/id/resep/15692141",
+      "https://cookpad.com/id/resep/15693820",
+      "https://cookpad.com/id/resep/15694653",
+      "https://cookpad.com/id/resep/15697103",
+      "https://cookpad.com/id/resep/15699011",
+      "https://cookpad.com/id/resep/15699739",
+      "https://cookpad.com/id/resep/15701860",
+      "https://cookpad.com/id/resep/15702067",
+      "https://cookpad.com/id/resep/15702079",
+      "https://cookpad.com/id/resep/15702104",
+      "https://cookpad.com/id/resep/15702360",
+      "https://cookpad.com/id/resep/15702453",
+      "https://cookpad.com/id/resep/15702501",
+      "https://cookpad.com/id/resep/15702710",
+      "https://cookpad.com/id/resep/15702861",
+      "https://cookpad.com/id/resep/15703584",
+      "https://cookpad.com/id/resep/15703705",
+      "https://cookpad.com/id/resep/15724139",
+      "https://cookpad.com/id/resep/15748336",
+      "https://cookpad.com/id/resep/15762349",
+      "https://cookpad.com/id/resep/15786608",
+      "https://cookpad.com/id/resep/15809522",
+      "https://cookpad.com/id/resep/15842617",
+      "https://cookpad.com/id/resep/15888469",
+      "https://cookpad.com/id/resep/15937563",
+      "https://cookpad.com/id/resep/15941059",
+      "https://cookpad.com/id/resep/15951279",
+      "https://cookpad.com/id/resep/15969319",
+      "https://cookpad.com/id/resep/16259195",
+      "https://cookpad.com/id/resep/16272111",
+      "https://cookpad.com/id/resep/16489311",
+      "https://cookpad.com/id/resep/16490116",
+      "https://cookpad.com/id/resep/16492058",
+      "https://cookpad.com/id/resep/16492092",
+      "https://cookpad.com/id/resep/16492698",
+      "https://cookpad.com/id/resep/16493361",
+      "https://cookpad.com/id/resep/16493515",
+      "https://cookpad.com/id/resep/16493620",
+      "https://cookpad.com/id/resep/16495309",
+      "https://cookpad.com/id/resep/16496613",
+      "https://cookpad.com/id/resep/16496775",
+      "https://cookpad.com/id/resep/16496991",
+      "https://cookpad.com/id/resep/16502184",
+      "https://cookpad.com/id/resep/16573420",
+      "https://cookpad.com/id/resep/16577911",
+      "https://cookpad.com/id/resep/16578126",
+      "https://cookpad.com/id/resep/16580111",
+      "https://cookpad.com/id/resep/16580504",
+      "https://cookpad.com/id/resep/16588794",
+      "https://cookpad.com/id/resep/16629687",
+      "https://cookpad.com/id/resep/16631118",
+      "https://cookpad.com/id/resep/16633656",
+      "https://cookpad.com/id/resep/16633738",
+      "https://cookpad.com/id/resep/16637229",
+      "https://cookpad.com/id/resep/16640255",
+      "https://cookpad.com/id/resep/16661352",
+      "https://cookpad.com/id/resep/16753360",
+      "https://cookpad.com/id/resep/16758455",
+      "https://cookpad.com/id/resep/16808348",
+      "https://cookpad.com/id/resep/16825782",
+      "https://cookpad.com/id/resep/17050086",
+      "https://cookpad.com/id/resep/17094963",
+      "https://cookpad.com/id/resep/17221235",
+      "https://cookpad.com/id/resep/17237013",
+      "https://cookpad.com/id/resep/176969",
+      "https://cookpad.com/id/resep/23970339",
+      "https://cookpad.com/id/resep/24229940",
+      "https://cookpad.com/id/resep/24368082",
+      "https://cookpad.com/id/resep/24669977",
+      "https://cookpad.com/id/resep/24672942",
+      "https://cookpad.com/id/resep/24758180",
+      "https://cookpad.com/id/resep/2497200",
+      "https://cookpad.com/id/resep/25206319",
+      "https://cookpad.com/id/resep/25326963",
+      "https://cookpad.com/id/resep/25549382",
+      "https://cookpad.com/id/resep/25571135",
+      "https://cookpad.com/id/resep/25609633",
+      "https://cookpad.com/id/resep/25695706",
+      "https://cookpad.com/id/resep/25815106",
+      "https://cookpad.com/id/resep/25908834",
+      "https://cookpad.com/id/resep/26020738",
+      "https://cookpad.com/id/resep/26469334",
+      "https://cookpad.com/id/resep/26495191",
+      "https://cookpad.com/id/resep/26544672",
+      "https://cookpad.com/id/resep/26568570",
+      "https://cookpad.com/id/resep/26648273",
+      "https://cookpad.com/id/resep/26663752",
+      "https://cookpad.com/id/resep/26692509",
+      "https://cookpad.com/id/resep/26705985",
+      "https://cookpad.com/id/resep/26791498",
+      "https://cookpad.com/id/resep/26795769",
+      "https://cookpad.com/id/resep/26854491",
+      "https://cookpad.com/id/resep/26882579",
+      "https://cookpad.com/id/resep/26892520",
+      "https://cookpad.com/id/resep/26923219",
+      "https://cookpad.com/id/resep/26923812",
+      "https://cookpad.com/id/resep/3497392",
+      "https://cookpad.com/id/resep/3528706",
+      "https://cookpad.com/id/resep/3655133",
+      "https://cookpad.com/id/resep/4611448",
+      "https://cookpad.com/id/resep/4611712",
+      "https://cookpad.com/id/resep/5217295",
+      "https://cookpad.com/id/resep/5342752",
+      "https://cookpad.com/id/resep/5618582",
+      "https://cookpad.com/id/resep/5627160",
+      "https://cookpad.com/id/resep/6577849",
+      "https://cookpad.com/id/resep/6599141",
+      "https://cookpad.com/id/resep/6705504",
+      "https://cookpad.com/id/resep/6975878",
+      "https://cookpad.com/id/resep/7648942",
+      "https://cookpad.com/id/resep/7652132",
+      "https://cookpad.com/id/resep/823710",
+      "https://cookpad.com/id/resep/8671692",
+      "https://cookpad.com/id/resep/8799324",
+      "https://cookpad.com/id/resep/9766261",
+      "https://id.pinterest.com/pin/350014202303628277/",
+      "https://id.pinterest.com/pin/nasi-kuning-samarinda-indonesian-food--305963368449860834/",
+      "https://kalbarterkini.pikiran-rakyat.com/ragam/pr-1636969843/resep-sarapan-nasi-kuning-pulen-khas-samarinda-kalimantan-timur",
+      "https://kaltim.tribunnews.com/tribun-etam/1128660/5-tempat-makan-nasi-kuning-di-samarinda-terkenal-dan-enak-ada-yang-suka-dikunjungi-artis",
+      "https://kaltimfaktual.co/4-fakta-unik-nasi-kuning-ala-samarinda-dari-bumbu-hingga-lauk-pendampingnya/",
+      "https://menukuliner.net/katalog/nasi-kuning-ikan-di-jakarta",
+      "https://menukuliner.net/katalog/nasi-kuning-ikan-haruan-di-samarinda",
+      "https://nativeindonesia.com/kuliner-samarinda/",
+      "https://resepkuenastar.blogspot.com/",
+      "https://rri.co.id/kuliner/796540/contact.html",
+      "https://teropongmedia.id/cara-membuat-nasi-kuning-rice-cooker-mudah-dan-nikmat/",
+      "https://travel.tribunnews.com/2025/04/21/itinerary-wisata-kuliner-samarinda-2-hari-1-malam-kunjungi-kedai-sabindo-hingga-nasi-kuning-ijay",
+      "https://www.astronauts.id/blog/resep-nasi-kuning-rice-cooker-praktis-untuk-pemula/",
+      "https://www.kompas.com/tag/resep-nasi-kuning-samarinda",
+      "https://www.merahputih.com/post/read/nasi-kuning-menu-sarapan-yang-jadi-ikon-kuliner-samarinda",
+      "https://www.pinterest.com/pin/384494886938756370/",
+      "https://www.sapos.co.id/berita/2456981546/nasi-kuning-iwak-haruan-kuliner-tradisional-yang-kini-tersedia-sepanjang-waktu-di-samarinda",
+      "https://www.tokopedia.com/blog/makanan-khas-samarinda-tvl/"
+    ],
+    "contains_synthetic_data": false,
+    "weights_source": "torchvision MobileNet_V2_Weights.IMAGENET1K_V1 (BSD-3)",
+    "weights_file_sha256": "10d9ae593cfdf457f67b7b4f745082a0f41d38ede9504a4fd87da0abdfc73d74",
+    "weights_load": {
+      "loaded": 314,
+      "skipped_or_missing": 0,
+      "total": 314,
+      "coverage": 1.0
+    },
+    "splits_sha256": "c1f8be0f8ccd212a4cbbd5b4e7625bf0980bdaf0a8af9b988449e6466ca4e22c",
     "torch_version": "2.15.0+cpu",
-    "created_at": "2026-11-24T04:12:10+00:00",
-    "train_seconds": 23.0,
-    "normalization": "statistik split train",
+    "created_at": "2026-12-03T08:45:43+00:00",
+    "train_seconds": 147.1,
+    "normalization": "ImageNet (0.485,0.456,0.406 / 0.229,0.224,0.225)",
     "selection_criterion": "macro-F1 validasi (test tidak dipakai)",
-    "model_version": "cnn-small_cnn-scratch-e25bb95a-e12"
+    "model_version": "cnn-mobilenet_v2-finetune-c1f8be0f-e16"
   },
   "history": [
     {
       "epoch": 1,
-      "train_loss": 0.9079969823360443,
-      "val_loss": 1.0467619895935059,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.9208523035049438,
+      "val_loss": 0.579841673374176,
+      "val_accuracy": 0.8571428571428571,
+      "val_macro_f1": 0.8609625668449198,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.4642857142857143,
+      "val_abstained": 15,
+      "val_accepted_accuracy": 1.0,
+      "val_confusion_matrix": [
+        [
+          7,
+          2,
+          0
+        ],
+        [
+          1,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.875,
+          "recall": 0.7777777777777778,
+          "f1-score": 0.8235294117647058,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.75,
+          "recall": 0.9,
+          "f1-score": 0.8181818181818182,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.8571428571428571,
+        "macro avg": {
+          "precision": 0.875,
+          "recall": 0.8555555555555555,
+          "f1-score": 0.8609625668449198,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.8705357142857143,
+          "recall": 0.8571428571428571,
+          "f1-score": 0.8594346829640946,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 2,
-      "train_loss": 0.7491403818130493,
-      "val_loss": 1.001617431640625,
-      "val_accuracy": 0.5,
-      "val_macro_f1": 0.41269841269841273
+      "train_loss": 0.475048303604126,
+      "val_loss": 0.3560367226600647,
+      "val_accuracy": 0.9285714285714286,
+      "val_macro_f1": 0.929514963880289,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.8571428571428571,
+      "val_abstained": 4,
+      "val_accepted_accuracy": 1.0,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1-score": 0.9473684210526315,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9,
+          "recall": 0.9,
+          "f1-score": 0.9,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9285714285714286,
+        "macro avg": {
+          "precision": 0.9333333333333332,
+          "recall": 0.9296296296296296,
+          "f1-score": 0.929514963880289,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9321428571428572,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9284608580274215,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 3,
-      "train_loss": 0.38985592126846313,
-      "val_loss": 0.9690733551979065,
-      "val_accuracy": 0.6666666666666666,
-      "val_macro_f1": 0.6555555555555556
+      "train_loss": 0.2980851214379072,
+      "val_loss": 0.28969815373420715,
+      "val_accuracy": 0.9285714285714286,
+      "val_macro_f1": 0.929514963880289,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.8928571428571429,
+      "val_abstained": 3,
+      "val_accepted_accuracy": 1.0,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1-score": 0.9473684210526315,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9,
+          "recall": 0.9,
+          "f1-score": 0.9,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9285714285714286,
+        "macro avg": {
+          "precision": 0.9333333333333332,
+          "recall": 0.9296296296296296,
+          "f1-score": 0.929514963880289,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9321428571428572,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9284608580274215,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 4,
-      "train_loss": 0.5835106372833252,
-      "val_loss": 0.9534929394721985,
-      "val_accuracy": 0.6666666666666666,
-      "val_macro_f1": 0.6555555555555556
+      "train_loss": 0.2742702532559633,
+      "val_loss": 0.27643972635269165,
+      "val_accuracy": 0.9285714285714286,
+      "val_macro_f1": 0.929514963880289,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9285714285714286,
+      "val_abstained": 2,
+      "val_accepted_accuracy": 1.0,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1-score": 0.9473684210526315,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9,
+          "recall": 0.9,
+          "f1-score": 0.9,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9285714285714286,
+        "macro avg": {
+          "precision": 0.9333333333333332,
+          "recall": 0.9296296296296296,
+          "f1-score": 0.929514963880289,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9321428571428572,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9284608580274215,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 5,
-      "train_loss": 0.363773450255394,
-      "val_loss": 0.9381036758422852,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.20662984251976013,
+      "val_loss": 0.2630236744880676,
+      "val_accuracy": 0.9285714285714286,
+      "val_macro_f1": 0.929514963880289,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9285714285714286,
+      "val_abstained": 2,
+      "val_accepted_accuracy": 1.0,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1-score": 0.9473684210526315,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9,
+          "recall": 0.9,
+          "f1-score": 0.9,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9285714285714286,
+        "macro avg": {
+          "precision": 0.9333333333333332,
+          "recall": 0.9296296296296296,
+          "f1-score": 0.929514963880289,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9321428571428572,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9284608580274215,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 6,
-      "train_loss": 0.42508579790592194,
-      "val_loss": 0.8887680768966675,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.21037137880921364,
+      "val_loss": 0.2641449570655823,
+      "val_accuracy": 0.9285714285714286,
+      "val_macro_f1": 0.929514963880289,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9285714285714286,
+      "val_abstained": 2,
+      "val_accepted_accuracy": 1.0,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1-score": 0.9473684210526315,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9,
+          "recall": 0.9,
+          "f1-score": 0.9,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9285714285714286,
+        "macro avg": {
+          "precision": 0.9333333333333332,
+          "recall": 0.9296296296296296,
+          "f1-score": 0.929514963880289,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9321428571428572,
+          "recall": 0.9285714285714286,
+          "f1-score": 0.9284608580274215,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 7,
-      "train_loss": 0.2934327721595764,
-      "val_loss": 0.8424541354179382,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.19626461900770664,
+      "val_loss": 0.27040085196495056,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9642857142857143,
+      "val_abstained": 1,
+      "val_accepted_accuracy": 0.9629629629629629,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 8,
-      "train_loss": 0.2868683487176895,
-      "val_loss": 0.818956732749939,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.21527378261089325,
+      "val_loss": 0.2654820382595062,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9285714285714286,
+      "val_abstained": 2,
+      "val_accepted_accuracy": 0.9615384615384616,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 9,
-      "train_loss": 0.3289840370416641,
-      "val_loss": 0.8001874089241028,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.20571022108197212,
+      "val_loss": 0.2651575207710266,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9285714285714286,
+      "val_abstained": 2,
+      "val_accepted_accuracy": 0.9615384615384616,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 10,
-      "train_loss": 0.3053903877735138,
-      "val_loss": 0.783463716506958,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.20133540406823158,
+      "val_loss": 0.2616269886493683,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9642857142857143,
+      "val_abstained": 1,
+      "val_accepted_accuracy": 0.9629629629629629,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 11,
-      "train_loss": 0.3720075935125351,
-      "val_loss": 0.776496410369873,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.21558230742812157,
+      "val_loss": 0.25894978642463684,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9642857142857143,
+      "val_abstained": 1,
+      "val_accepted_accuracy": 0.9629629629629629,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 12,
-      "train_loss": 0.2886055260896683,
-      "val_loss": 0.775593101978302,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.243439057841897,
+      "val_loss": 0.2568737864494324,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9642857142857143,
+      "val_abstained": 1,
+      "val_accepted_accuracy": 0.9629629629629629,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 13,
-      "train_loss": 0.24562034010887146,
-      "val_loss": 0.777951717376709,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.20381313562393188,
+      "val_loss": 0.2572614550590515,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9642857142857143,
+      "val_abstained": 1,
+      "val_accepted_accuracy": 0.9629629629629629,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 14,
-      "train_loss": 0.25940895080566406,
-      "val_loss": 0.778911292552948,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.20742170698940754,
+      "val_loss": 0.2525508403778076,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 1.0,
+      "val_abstained": 0,
+      "val_accepted_accuracy": 0.9642857142857143,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 15,
-      "train_loss": 0.27701885253190994,
-      "val_loss": 0.7777760028839111,
-      "val_accuracy": 0.8333333333333334,
-      "val_macro_f1": 0.8222222222222223
+      "train_loss": 0.21337409131228924,
+      "val_loss": 0.2535421550273895,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 1.0,
+      "val_abstained": 0,
+      "val_accepted_accuracy": 0.9642857142857143,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 16,
-      "train_loss": 0.2989492267370224,
-      "val_loss": 0.7801136374473572,
-      "val_accuracy": 0.6666666666666666,
-      "val_macro_f1": 0.6666666666666666
+      "train_loss": 0.20837154425680637,
+      "val_loss": 0.2512902021408081,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 1.0,
+      "val_abstained": 0,
+      "val_accepted_accuracy": 0.9642857142857143,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 17,
-      "train_loss": 0.298181414604187,
-      "val_loss": 0.7893344163894653,
-      "val_accuracy": 0.6666666666666666,
-      "val_macro_f1": 0.6666666666666666
+      "train_loss": 0.20193172246217728,
+      "val_loss": 0.25419360399246216,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 1.0,
+      "val_abstained": 0,
+      "val_accepted_accuracy": 0.9642857142857143,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 18,
-      "train_loss": 0.2525395601987839,
-      "val_loss": 0.7947216033935547,
-      "val_accuracy": 0.6666666666666666,
-      "val_macro_f1": 0.6666666666666666
+      "train_loss": 0.20241234824061394,
+      "val_loss": 0.25857800245285034,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 1.0,
+      "val_abstained": 0,
+      "val_accepted_accuracy": 0.9642857142857143,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     },
     {
       "epoch": 19,
-      "train_loss": 0.21976055204868317,
-      "val_loss": 0.8024756908416748,
-      "val_accuracy": 0.6666666666666666,
-      "val_macro_f1": 0.6666666666666666
+      "train_loss": 0.19751877151429653,
+      "val_loss": 0.25918492674827576,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9642857142857143,
+      "val_abstained": 1,
+      "val_accepted_accuracy": 0.9629629629629629,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.20004720985889435,
+      "val_loss": 0.2626120448112488,
+      "val_accuracy": 0.9642857142857143,
+      "val_macro_f1": 0.9645191409897292,
+      "val_confidence_threshold": 0.65,
+      "val_coverage": 0.9642857142857143,
+      "val_abstained": 1,
+      "val_accepted_accuracy": 0.9629629629629629,
+      "val_confusion_matrix": [
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          8
+        ]
+      ],
+      "val_classification_report": {
+        "nasi-kuning-samarinda": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 9.0
+        },
+        "ayam-cincane": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1-score": 0.9523809523809523,
+          "support": 10.0
+        },
+        "amplang-samarinda": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 9.0
+        },
+        "accuracy": 0.9642857142857143,
+        "macro avg": {
+          "precision": 0.9696969696969697,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9645191409897292,
+          "support": 28.0
+        },
+        "weighted avg": {
+          "precision": 0.9675324675324675,
+          "recall": 0.9642857142857143,
+          "f1-score": 0.9640856342537015,
+          "support": 28.0
+        }
+      }
     }
   ]
 }

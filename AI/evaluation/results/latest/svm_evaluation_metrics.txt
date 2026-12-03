@@ -1,0 +1,12 @@
+CLASSIFICATION REPORT (SVM HSV+GLCM+LBP)
+========================================
+Model Version : svm-rbf-hsv+glcm-c1f8be0f
+
+                   class  precision    recall  f1-score   support
+
+   nasi-kuning-samarinda      1.00      0.60      0.75        10
+            ayam-cincane      0.73      0.80      0.76        10
+       amplang-samarinda      0.77      1.00      0.87        10
+
+                accuracy                          0.80        30
+               macro avg      0.83      0.80      0.79        30

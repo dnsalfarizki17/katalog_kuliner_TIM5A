@@ -1,80 +1,67 @@
 # Laporan Evaluasi AI — latest
 
-> **SINTETIS-SMOKE: hasil tidak mewakili foto kuliner nyata**
+> **Evaluasi Dataset Nyata Kelompok 7 (MobileNetV2 Finetune vs SVM)**
 
-Dibuat: 2026-11-24T11:36:52+00:00 · Test: 36 sampel · per kelas: {'nasi-kuning-samarinda': 12, 'ayam-cincane': 12, 'amplang-samarinda': 12} · lingkungan: 16 CPU, cpu, torch 2.15.0+cpu
+Dibuat: 2026-12-03T08:46:11+00:00 · Test: 30 sampel · per kelas: {'nasi-kuning-samarinda': 10, 'ayam-cincane': 10, 'amplang-samarinda': 10} · lingkungan: 16 CPU, cpu, torch 2.15.0+cpu
 
-Waktu preprocessing (muat+resize) rata-rata: 0.6 ms/gambar (median 0.5).
+Waktu preprocessing (muat+resize) rata-rata: 5.6 ms/gambar (median 5.1).
 
 | Model | Accuracy | Precision (macro) | Recall (macro) | Macro-F1 | Coverage | Abstain | Inferensi ms (rata2) | Salah / total |
 |---|---|---|---|---|---|---|---|---|
-| cnn:cnn | 0.417 | 0.295 | 0.417 | 0.343 | 0.750 | 9 | 7.9 | 21/36 |
-| svm | 0.250 | 0.091 | 0.250 | 0.133 | 0.000 | 36 | 5.5 | 27/36 |
+| cnn:mobilenet_v2 | 1.000 | 1.000 | 1.000 | 1.000 | 0.900 | 3 | 12.7 | 0/30 |
+| svm | 0.800 | 0.832 | 0.800 | 0.794 | 0.367 | 19 | 5.6 | 6/30 |
 
-## cnn:cnn
-Versi: `cnn-small_cnn-scratch-e25bb95a-e12`
+## cnn:mobilenet_v2
+Versi: `cnn-mobilenet_v2-finetune-c1f8be0f-e16`
 
-Ambang confidence: 0.65 · coverage: 0.750 · abstain: 9 · akurasi prediksi diterima: 0.444
+Ambang confidence: 0.65 · coverage: 0.900 · abstain: 3 · akurasi prediksi diterima: 1.000
 
 Per kelas (prediksi kandidat sebelum abstention):
 
 | Kelas | Precision | Recall | F1 | Jumlah uji |
 |---|---|---|---|---|
-| nasi-kuning-samarinda | 0.000 | 0.000 | 0.000 | 12 |
-| ayam-cincane | 0.286 | 0.500 | 0.364 | 12 |
-| amplang-samarinda | 0.600 | 0.750 | 0.667 | 12 |
+| nasi-kuning-samarinda | 1.000 | 1.000 | 1.000 | 10 |
+| ayam-cincane | 1.000 | 1.000 | 1.000 | 10 |
+| amplang-samarinda | 1.000 | 1.000 | 1.000 | 10 |
 
 Confusion matrix (baris=sebenarnya, kolom=prediksi):
 
 ```
-nasi-kuning-samarinda    0   12    0
-  ayam-cincane    0    6    6
-amplang-samarinda    0    3    9
+nasi-kuning-samarinda   10    0    0
+  ayam-cincane    0   10    0
+amplang-samarinda    0    0   10
 ```
 
-Contoh salah klasifikasi (10 dari 21):
+Contoh salah klasifikasi (0 dari 0):
 
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g04_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.6224)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g04_1.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.6227)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g04_2.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.6294)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g06_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.8154)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g06_1.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.8052)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g06_2.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.8133)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g07_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.8578)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g07_1.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.858)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g07_2.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.8592)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g09_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.8523)
+- (tidak ada)
 
 ## svm
-Versi: `svm-rbf-hsv+glcm-e25bb95a`
+Versi: `svm-rbf-hsv+glcm-c1f8be0f`
 
-Ambang confidence: 0.65 · coverage: 0.000 · abstain: 36 · akurasi prediksi diterima: tidak ada prediksi diterima
+Ambang confidence: 0.65 · coverage: 0.367 · abstain: 19 · akurasi prediksi diterima: 1.000
 
 Per kelas (prediksi kandidat sebelum abstention):
 
 | Kelas | Precision | Recall | F1 | Jumlah uji |
 |---|---|---|---|---|
-| nasi-kuning-samarinda | 0.000 | 0.000 | 0.000 | 12 |
-| ayam-cincane | 0.000 | 0.000 | 0.000 | 12 |
-| amplang-samarinda | 0.273 | 0.750 | 0.400 | 12 |
+| nasi-kuning-samarinda | 1.000 | 0.600 | 0.750 | 10 |
+| ayam-cincane | 0.727 | 0.800 | 0.762 | 10 |
+| amplang-samarinda | 0.769 | 1.000 | 0.870 | 10 |
 
 Confusion matrix (baris=sebenarnya, kolom=prediksi):
 
 ```
-nasi-kuning-samarinda    0    0   12
-  ayam-cincane    0    0   12
-amplang-samarinda    0    3    9
+nasi-kuning-samarinda    6    3    1
+  ayam-cincane    0    8    2
+amplang-samarinda    0    0   10
 ```
 
-Contoh salah klasifikasi (10 dari 27):
+Contoh salah klasifikasi (6 dari 6):
 
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g04_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g04_1.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g04_2.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g06_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g06_1.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g06_2.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g07_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g07_1.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g07_2.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
-- `nasi-kuning-samarinda/nasi-kuning-samarinda_g09_0.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3494)
+- `nasi-kuning-samarinda/017.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.5071)
+- `nasi-kuning-samarinda/022.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.4988)
+- `nasi-kuning-samarinda/031.jpg`: benar **nasi-kuning-samarinda**, diprediksi **amplang-samarinda** (conf 0.3974)
+- `nasi-kuning-samarinda/037.jpg`: benar **nasi-kuning-samarinda**, diprediksi **ayam-cincane** (conf 0.615)
+- `ayam-cincane/007.jpg`: benar **ayam-cincane**, diprediksi **amplang-samarinda** (conf 0.6243)
+- `ayam-cincane/016.jpg`: benar **ayam-cincane**, diprediksi **amplang-samarinda** (conf 0.5353)

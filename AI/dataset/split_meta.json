@@ -1,34 +1,33 @@
 {
-  "created_at": "2026-11-24T02:51:50+00:00",
+  "created_at": "2026-12-03T08:39:25+00:00",
   "seed": 42,
-  "manifest_sha256": "5dbce9de326555bc9fbef00f12e4009b194905fdd5f0b579ef24146ac828bf7f",
-  "splits_sha256": "e25bb95a0e66d38e7c74e99e589b9c1b5f15e9243ad9778f779a26ff2c60a2a3",
+  "manifest_sha256": "ec8ff66eaba03922c1d639e1530b25b1964f3bd48576300187ebf1e54b7abc58",
+  "splits_sha256": "c1f8be0f8ccd212a4cbbd5b4e7625bf0980bdaf0a8af9b988449e6466ca4e22c",
   "counts": {
     "train": {
-      "nasi-kuning-samarinda": 12,
-      "ayam-cincane": 12,
-      "amplang-samarinda": 12
+      "nasi-kuning-samarinda": 43,
+      "ayam-cincane": 48,
+      "amplang-samarinda": 44
     },
     "val": {
-      "nasi-kuning-samarinda": 6,
-      "ayam-cincane": 6,
-      "amplang-samarinda": 6
+      "nasi-kuning-samarinda": 9,
+      "ayam-cincane": 10,
+      "amplang-samarinda": 9
     },
     "test": {
-      "nasi-kuning-samarinda": 12,
-      "ayam-cincane": 12,
-      "amplang-samarinda": 12
+      "nasi-kuning-samarinda": 10,
+      "ayam-cincane": 10,
+      "amplang-samarinda": 10
     }
   },
   "n_groups": {
-    "train": 12,
-    "val": 6,
-    "test": 8
+    "train": 135,
+    "val": 28,
+    "test": 30
   },
   "audit_warnings": [
-    "kolom 'background' tidak ada: variasi latar tidak dapat diaudit (proposal bagian 4)",
-    "90 pasangan hampir-duplikat; split akan menggabungkannya ke satu grup (contoh: [['nasi-kuning-samarinda/nasi-kuning-samarinda_g00_0.jpg', 'nasi-kuning-samarinda/nasi-kuning-samarinda_g00_1.jpg'], ['nasi-kuning-samarinda/nasi-kuning-samarinda_g00_0.jpg', 'nasi-kuning-samarinda/nasi-kuning-samarinda_g00_2.jpg'], ['nasi-kuning-samarinda/nasi-kuning-samarinda_g00_1.jpg', 'nasi-kuning-samarinda/nasi-kuning-samarinda_g00_2.jpg']])",
-    "14 pasangan hampir-duplikat berbeda group_id -> digabung otomatis saat split agar tidak bocor",
-    "13 pasangan mirip (jarak dHash 3-5) dengan label berbeda: periksa manual apakah label ambigu ([['nasi-kuning-samarinda/nasi-kuning-samarinda_g06_0.jpg', 'ayam-cincane/ayam-cincane_g08_1.jpg'], ['nasi-kuning-samarinda/nasi-kuning-samarinda_g06_1.jpg', 'ayam-cincane/ayam-cincane_g08_0.jpg'], ['nasi-kuning-samarinda/nasi-kuning-samarinda_g06_1.jpg', 'ayam-cincane/ayam-cincane_g08_2.jpg']])"
+    "kelas 'nasi-kuning-samarinda': variasi latar < 2 (proposal: uji foto dengan latar berbeda)",
+    "kelas 'ayam-cincane': variasi latar < 2 (proposal: uji foto dengan latar berbeda)",
+    "kelas 'amplang-samarinda': variasi latar < 2 (proposal: uji foto dengan latar berbeda)"
   ]
 }
