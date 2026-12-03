@@ -21,7 +21,7 @@ export const CURATOR_ROLE_HASH = "0x850d585eb7f024ccee5e68e55f2c26cc72e171b5f612
 
 export const ROLE_WALLETS = {
   creator: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-  curator: "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+  curator: "0x015f8B68771F7D3Fd819749beD6dB49c82d47d57",
 };
 
 export function isExpectedRoleWallet(role, address) {
