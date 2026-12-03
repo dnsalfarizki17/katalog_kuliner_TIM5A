@@ -25,3 +25,4 @@ AI/evaluation/results/llm-DRYRUN-*
 e2e/screenshots/
 e2e/last_result.json
 frontend/dist/
+portfolio_submission/
