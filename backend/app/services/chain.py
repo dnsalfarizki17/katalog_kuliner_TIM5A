@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -118,23 +119,46 @@ class MintVerification:
     receipt: dict | None = None
 
 
+def _fetch_tx_and_receipt(web: Web3, tx_hash: str, retries: int = 3, delay_sec: float = 2.0):
+    """Ambil transaksi & receipt dengan polling singkat untuk propagasi node RPC publik (Sepolia)."""
+    tx = None
+    for attempt in range(retries):
+        try:
+            tx = web.eth.get_transaction(tx_hash)
+            break
+        except TransactionNotFound:
+            if attempt + 1 >= retries:
+                return None, None
+            time.sleep(delay_sec)
+    if tx is None:
+        return None, None
+    for attempt in range(retries):
+        try:
+            rc = web.eth.get_transaction_receipt(tx_hash)
+            return tx, rc
+        except TransactionNotFound:
+            if attempt + 1 >= retries:
+                return tx, None
+            time.sleep(delay_sec)
+    return tx, None
+
+
 def verify_mint(tx_hash: str, work_id: str, creator: str, token_uri: str) -> MintVerification:
-    """Verifikasi transaksi mint dari RPC: receipt.status==1 dan event WorkMinted yang cocok."""
+    """Verifikasi transaksi mint dari RPC: receipt.status==1 dan event WorkMinted/state pada kontrak katalog."""
     s = get_settings()
     web = w3()
     if web.eth.chain_id != s.chain_id:
         return MintVerification("wrong_network", f"RPC berada di chainId {web.eth.chain_id}, diharapkan {s.chain_id}.")
-    try:
-        tx = web.eth.get_transaction(tx_hash)
-    except TransactionNotFound:
+    retries = 3 if s.chain_id != 31337 else 1
+    tx, rc = _fetch_tx_and_receipt(web, tx_hash, retries=retries, delay_sec=2.0)
+    if tx is None:
         return MintVerification("not_found", "Transaksi tidak ditemukan pada jaringan ini.")
-    c = contract(web)
-    if tx["to"] is None or Web3.to_checksum_address(tx["to"]).lower() != c.address.lower():
-        return MintVerification("mismatch", "Transaksi tidak ditujukan ke kontrak katalog.")
-    try:
-        rc = web.eth.get_transaction_receipt(tx_hash)
-    except TransactionNotFound:
+    if rc is None:
         return MintVerification("pending", "Transaksi belum masuk blok.")
+    c = contract(web)
+    contract_addr_lower = c.address.lower()
+    tx_to_matches = bool(tx["to"] and Web3.to_checksum_address(tx["to"]).lower() == contract_addr_lower)
+
     base = dict(block_number=rc["blockNumber"], gas_used=rc["gasUsed"], from_address=Web3.to_checksum_address(rc["from"]))
     receipt_view = {
         "status": rc["status"],
@@ -147,19 +171,62 @@ def verify_mint(tx_hash: str, work_id: str, creator: str, token_uri: str) -> Min
     }
     if rc["status"] != 1:
         return MintVerification("reverted", "Transaksi revert pada jaringan.", receipt=receipt_view, **base)
-    events = c.events.WorkMinted().process_receipt(rc, errors=DISCARD)
-    if not events:
-        return MintVerification("mismatch", "Event WorkMinted tidak ditemukan pada receipt.", receipt=receipt_view, **base)
-    ev = events[0]["args"]
-    if ev["workId"] != work_id or Web3.to_checksum_address(ev["creator"]).lower() != Web3.to_checksum_address(creator).lower() or ev["tokenURI"] != token_uri:
+
+    # Filter log hanya dari alamat kontrak katalog (mendukung direct call maupun EIP-7702/Smart Account router)
+    contract_logs = [lg for lg in rc.get("logs", []) if lg.get("address", "").lower() == contract_addr_lower]
+    rc_contract_only = {**rc, "logs": contract_logs}
+    events = c.events.WorkMinted().process_receipt(rc_contract_only, errors=DISCARD) if contract_logs else []
+
+    ev_token_id = None
+    ev_work_id = None
+    ev_creator = None
+    ev_curator = None
+    ev_token_uri = None
+
+    if events:
+        ev = events[0]["args"]
+        ev_token_id = int(ev["tokenId"])
+        ev_work_id = ev["workId"]
+        ev_creator = Web3.to_checksum_address(ev["creator"])
+        ev_curator = Web3.to_checksum_address(ev["curator"])
+        ev_token_uri = ev["tokenURI"]
+    elif contract_logs:
+        # Fallback: cek Transfer dari address(0) oleh kontrak + verifikasi state on-chain tokenIdOfWork & getWork
+        transfers = c.events.Transfer().process_receipt(rc_contract_only, errors=DISCARD)
+        mint_transfers = [t["args"] for t in transfers if int(t["args"]["from"], 16) == 0]
+        if mint_transfers:
+            tr_token_id = int(mint_transfers[0]["tokenId"])
+            onchain_tid = int(c.functions.tokenIdOfWork(work_id).call())
+            if onchain_tid == tr_token_id and onchain_tid != 0:
+                w_id, w_creator, _, w_uri = c.functions.getWork(onchain_tid).call()
+                ev_token_id = onchain_tid
+                ev_work_id = w_id
+                ev_creator = Web3.to_checksum_address(w_creator)
+                ev_curator = Web3.to_checksum_address(rc["from"])
+                ev_token_uri = w_uri
+
+    if ev_token_id is None:
+        detail = (
+            "Event WorkMinted tidak ditemukan pada receipt."
+            if tx_to_matches
+            else "Transaksi tidak ditujukan ke kontrak katalog dan tidak memancarkan event WorkMinted dari kontrak katalog."
+        )
+        return MintVerification("mismatch", detail, receipt=receipt_view, **base)
+
+    if (
+        ev_work_id != work_id
+        or ev_creator.lower() != Web3.to_checksum_address(creator).lower()
+        or ev_token_uri != token_uri
+    ):
         return MintVerification("mismatch", "Event tidak cocok dengan ID karya/kreator/URI yang disiapkan.", receipt=receipt_view, **base)
+
     return MintVerification(
         "confirmed",
         "Terkonfirmasi.",
-        token_id=int(ev["tokenId"]),
-        creator=Web3.to_checksum_address(ev["creator"]),
-        curator=Web3.to_checksum_address(ev["curator"]),
-        token_uri=ev["tokenURI"],
+        token_id=ev_token_id,
+        creator=ev_creator,
+        curator=ev_curator,
+        token_uri=ev_token_uri,
         receipt=receipt_view,
         **base,
     )
@@ -233,14 +300,6 @@ def simulate_mint(creator: str, work_id: str, token_uri: str, curator: str | Non
     web = w3()
     if web.eth.chain_id != s.chain_id:
         raise ChainUnavailable(f"RPC berada di chainId {web.eth.chain_id}, diharapkan {s.chain_id}.")
-
-    creator_code = web.eth.get_code(creator_cs)
-    if creator_code.startswith(b"\xef\x01\x00"):
-        raise MintSimulationFailed(
-            f"Alamat kreator ({creator_cs}) pada jaringan {s.chain_name} memiliki delegasi kode EIP-7702 "
-            "dan bukan penerima ERC-721 yang kompatibel (ERC721InvalidReceiver). "
-            "Ganti wallet kreator ke akun EOA MetaMask pribadi yang bersih."
-        )
 
     c = contract(web)
     call_opts = {}

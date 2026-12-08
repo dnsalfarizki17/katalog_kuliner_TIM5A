@@ -95,6 +95,7 @@ test("sendMint stops before wallet approval when the account lacks curator role"
         requestedMethods.push(method);
         if (method === "eth_requestAccounts") return ["0x0000000000000000000000000000000000000001"];
         if (method === "eth_chainId") return "0xaa36a7";
+        if (method === "eth_getCode") return "0x60806040";
         if (method === "eth_call" && params[0].data === contractInterface.encodeFunctionData("CURATOR_ROLE")) {
           return contractInterface.encodeFunctionResult("CURATOR_ROLE", ["0x" + "11".repeat(32)]);
         }
@@ -133,6 +134,7 @@ test("sendMint stops if the wallet changes chain after curator authorization", a
           return ["0x0000000000000000000000000000000000000001"];
         }
         if (method === "eth_chainId") return ++chainReads === 1 ? "0xaa36a7" : "0x1";
+        if (method === "eth_getCode") return "0x60806040";
         if (method === "eth_call" && params[0].data === contractInterface.encodeFunctionData("CURATOR_ROLE")) {
           return contractInterface.encodeFunctionResult("CURATOR_ROLE", ["0x" + "11".repeat(32)]);
         }

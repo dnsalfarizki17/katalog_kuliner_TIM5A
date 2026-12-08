@@ -235,10 +235,22 @@ export default function CuratorReview() {
     setPub({ phase: "confirming", message: "Transaksi terkirim. Menunggu konfirmasi jaringan…", txHash });
     await waitForReceipt(txHash).catch(() => null);
     try {
-      const r = await api(`/api/curation/dishes/${id}/publish/submit-tx`, {
-        method: "POST",
-        body: { tx_hash: txHash },
-      });
+      let r;
+      try {
+        r = await api(`/api/curation/dishes/${id}/publish/submit-tx`, {
+          method: "POST",
+          body: { tx_hash: txHash },
+        });
+      } catch (firstSubmitErr) {
+        // Coba ulang sekali setelah jeda singkat bila terjadi timeout jaringan / propagasi RPC
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        r = await api(`/api/curation/dishes/${id}/publish/submit-tx`, {
+          method: "POST",
+          body: { tx_hash: txHash },
+        }).catch(() => {
+          throw firstSubmitErr;
+        });
+      }
       setD(r.dish);
       if (r.dish_status === "publishing") {
         setPub({

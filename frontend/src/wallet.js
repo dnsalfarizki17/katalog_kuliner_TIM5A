@@ -513,7 +513,7 @@ export function getExplorerAddressUrl(chainId, address) {
   return null;
 }
 
-export async function waitForReceipt(txHash, { timeoutMs = 20000, intervalMs = 800 } = {}) {
+export async function waitForReceipt(txHash, { timeoutMs = 45000, intervalMs = 2000 } = {}) {
   if (!hasWallet() || !txHash) return null;
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {

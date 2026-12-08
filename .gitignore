@@ -2,11 +2,21 @@
 .env.*
 !.env.example
 .venv/
+venv/
 __pycache__/
 *.pyc
+*.db
+*.sqlite
+katalog.db
 node_modules/
 dist/
+build/
 .pytest_cache/
+.cache/
+artifacts/
+cache/
+coverage/
+
 # data & artefak besar
 backend/storage/
 backend/*.db
@@ -18,7 +28,6 @@ blockchain/cache/
 blockchain/artifacts/
 blockchain/coverage/
 blockchain/coverage.json
-.cache/
 blockchain/deployments/localhost-*.json
 blockchain/deployments/hardhat-*.json
 AI/evaluation/results/llm-DRYRUN-*
@@ -26,3 +35,4 @@ e2e/screenshots/
 e2e/last_result.json
 frontend/dist/
 portfolio_submission/
+google_drive_ready/
