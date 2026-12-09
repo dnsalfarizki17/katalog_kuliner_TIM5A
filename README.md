@@ -1,24 +1,48 @@
 # Katalog Kuliner Lokal Terpadu Berbasis AI & Blockchain
 
-Kelompok 7, Tema P7 — Mata Kuliah Proyek Terpadu AI & Blockchain, Kelas TIM5A  
+**Naka Team** (Kelompok 7, Tema P7) — Mata Kuliah Proyek Terpadu AI & Blockchain, Kelas TIM5A  
 Program Studi D4 Teknik Informatika Multimedia, Politeknik Negeri Samarinda  
 Tahun 2026
 
-Sistem katalog pengetahuan kuliner lokal: kreator mengajukan foto dan fakta bersumber; AI (Gemini Vision / CNN MobileNetV2 / SVM) menyarankan identifikasi makanan dan kategori, kurator memeriksa, berkas dan metadata disimpan ke IPFS, dan wallet kurator menandatangani mint ERC-721 ke alamat kreator; pengunjung memverifikasi keaslian lewat halaman bukti on-chain. **Bukan** marketplace, aplikasi resep, chatbot bebas, atau sistem pembayaran.
+Sistem katalog pengetahuan kuliner lokal: kreator mengajukan foto dan fakta bersumber; AI (model lokal CNN MobileNetV2 / SVM serta modul bantu Gemini Vision) menyarankan identifikasi makanan dan kategori, kurator memeriksa, berkas dan metadata disimpan ke IPFS (Pinata), dan wallet kurator menandatangani mint ERC-721 ke alamat kreator; pengunjung memverifikasi keaslian lewat halaman bukti on-chain. **Bukan** marketplace, aplikasi resep, chatbot bebas, atau sistem pembayaran.
 
-> **Status:** aplikasi berjalan end-to-end. Smart contract `KatalogKuliner` terdeploy di **Ethereum Sepolia Testnet** (`chainId: 11155111`). Pipeline CNN/SVM dan AI Service tersedia untuk klasifikasi foto kuliner 3 kategori final (`nasi-kuning-samarinda`, `ayam-cincane`, `amplang-samarinda`). Deteksi utama memakai Gemini `gemini-2.5-flash`; pemanggilan nyata memerlukan `GEMINI_API_KEY`. Lihat `PROJECT_STATUS.md` dan `TESTING_REPORT.md`.
+> **Status:** aplikasi berjalan end-to-end. Smart contract `KatalogKuliner` terdeploy di **Ethereum Sepolia Testnet** (`chainId: 11155111`). Pipeline model lokal **CNN MobileNetV2** dan **SVM** tersedia untuk klasifikasi foto kuliner 3 kategori resmi (`nasi-kuning-samarinda`, `ayam-cincane`, `amplang-samarinda`). Lihat `PROJECT_STATUS.md` dan `TESTING_REPORT.md`.
 
 ---
 
-## Identitas Tim Aktif (Kelompok 7)
+## Tangkapan Layar Aplikasi
 
-| Nama | NIM | Peran |
-|------|-----|-------|
-| Muhammad Zaky Firdaus | 246651001 | Lead AI & Dataset |
-| La Ode Bistio Evandry | 246651020 | AI Service & Quality Assurance |
-| Dennis Alfarizki Amrullah | 246651022 | Full-Stack Web & Blockchain |
+### 1. Alur Kurasi, Klasifikasi AI & Status On-Chain
+![Halaman Karya dan Alur Kurasi AI](docs/Gambar3.1_Alur_Kurasi_AI.png)
+*Tampilan formulir karya kreator (`FOOD-002`) yang menampilkan indikator kesiapan layanan AI (`Gemini Vision Siap` dan `Fallback CNN/SVM Siap`), hasil prediksi visual, atribut sensorik, serta status penerbitan on-chain.*
 
-*NIM 246651009 tidak terdaftar sebagai anggota aktif.*
+### 2. Galeri Publik & Modal Detail NFT
+![Galeri Publik dan Modal Detail NFT](docs/Gambar3.2_Detail_NFT_Modal.png)
+*Tampilan Galeri Publik dan Modal Detail NFT yang memuat identitas Token ID, Work ID, alamat pemilik hak cipta, lisensi IP (`CC-BY-4.0`), sumber tradisi, narasi budaya, `Token URI` IPFS, dan `Mint Tx Hash`.*
+
+### 3. Bukti Transaksi Mint ERC-721 di Sepolia Etherscan
+![Bukti Transaksi Mint ERC-721 di Sepolia Etherscan](docs/Gambar3.3_Deploy_Sepolia_Etherscan.png)
+*Konfirmasi transaksi minting Token ERC-721 `Katalog Kuliner Lokal (KKL)` di jaringan Ethereum Sepolia Testnet (`Status: Success`).*
+
+---
+
+## Identitas Tim — Naka Team (Kelompok 7)
+
+| Nama | Peran |
+|------|-------|
+| Muhammad Zaky Firdaus | Lead AI & Dataset |
+| La Ode Bistio Evandry | AI Service & Quality Assurance |
+| Dennis Alfarizki Amrullah | Full-Stack Web & Blockchain |
+
+---
+
+## Kinerja Modul AI
+
+| Komponen AI | Peran dalam Sistem | Hasil Uji Kuantitatif (30 Citra Uji Nyata) |
+|-------------|--------------------|--------------------------------------------|
+| **CNN MobileNetV2 (Transfer Learning)** | Klasifikasi gambar lokal (3 kelas kuliner Samarinda) | **Akurasi uji 100,0%** (Macro F1: `1,000`; 3 prediksi ditahan pada ambang confidence `0,65`, coverage `90,0%`, akurasi prediksi diterima `100,0%`) |
+| **SVM Baseline (HSV + GLCM + LBP)** | Pembanding klasik & fallback lokal | **Akurasi uji 80,0%** (Macro F1: `0,794`; 19 prediksi ditahan pada ambang confidence `0,65`, coverage `36,7%`, akurasi prediksi diterima `100,0%`) |
+| **Gemini Vision API (`gemini-2.5-flash`)** | Modul bantu generatif (deskripsi visual, estimasi kalori, atribut sensorik, serta saran label dengan cadangan model lokal) | **Belum diverifikasi secara kuantitatif** pada split uji tertutup (memerlukan `GEMINI_API_KEY` aktif saat runtime) |
 
 ---
 
@@ -26,9 +50,9 @@ Sistem katalog pengetahuan kuliner lokal: kreator mengajukan foto dan fakta bers
 
 - `Laporan_Final_Kelompok7_KatalogKuliner.docx` — Laporan final proyek formal (`.docx`)
 - `Laporan_Final_Kelompok7_KatalogKuliner.pdf` — Versi PDF laporan final
-- `Gambar3.1_Alur_Kurasi_AI.png` — Bukti modul AI & kurasi web
-- `Gambar3.2_Detail_NFT_Modal.png` — Bukti antarmuka galeri & detail NFT
-- `Gambar3.3_Deploy_Sepolia_Etherscan.png` — Bukti deploy kontrak di Etherscan Sepolia
+- `Gambar3.1_Alur_Kurasi_AI.png` — Tangkapan layar modul AI & kurasi web
+- `Gambar3.2_Detail_NFT_Modal.png` — Tangkapan layar galeri & modal detail NFT
+- `Gambar3.3_Deploy_Sepolia_Etherscan.png` — Tangkapan layar transaksi Sepolia Etherscan
 
 ---
 
