@@ -22,6 +22,7 @@ backend/storage/
 backend/*.db
 AI/dataset/raw/
 AI/dataset/processed/
+AI/dataset/_work/
 AI/models/*.pt
 AI/models/*.joblib
 blockchain/cache/

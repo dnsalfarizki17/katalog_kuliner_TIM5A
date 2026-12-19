@@ -16,9 +16,10 @@ Format Gambar: .jpg (RGB, 224x224 px setelah praproses)
    - Pembagian dilakukan berbasis group_id (objek/sesi/sumber) SEBELUM augmentasi untuk mencegah data leakage.
    - Verifikasi duplikat SHA-256 & dHash (Hamming <= 5) serta integritas JPEG RGB telah lulus 0 ERROR.
 
-3. Sumber Data & Lisensi:
-   - Sumber: Koleksi foto kuliner nyata hasil kurasi manual Kelompok 7 dari sumber publik/dokumentasi (tercatat per file di AI/dataset/manifest.csv & AI/dataset/_work/provenance.json).
-   - Kode Lisensi Valid: CC-BY-NC-4.0 (keperluan akademik dan non-komersial sesuai config/licenses.json).
+3. Sumber Data, Tata Kelola & Batasan Hak Cipta:
+   - Sumber: 193 foto makanan yang dikumpulkan dari 193 URL sumber web publik pihak ketiga (Cookpad, Pinterest, dan artikel kuliner daring), masing-masing dicatat pada kolom `source` di AI/dataset/manifest.csv dan AI/dataset/_work/provenance.json.
+   - Status Penanda Lisensi Internal: Tag `CC-BY-NC-4.0` pada manifest.csv hanya dipakai sebagai penanda tata kelola internal sesuai skema config/licenses.json untuk membatasi pemakaian pada pelatihan dan evaluasi riset akademik non-komersial internal. Tag ini BUKAN merupakan bukti lisensi resmi maupun izin tertulis dari pemilik/fotografer asli tiap foto sumber.
+   - Batasan Distribusi: Karena tidak seluruh foto sumber memiliki persetujuan hak cipta terverifikasi, seluruh foto dataset mentah (AI/dataset/raw/ dan AI/dataset/_work/) dikecualikan dari repositori Git publik dan tidak didistribusikan ulang sebagai dataset terbuka.
    - Lokasi Foto Mentah:
      * AI/dataset/raw/nasi-kuning-samarinda/ (001.jpg .. 062.jpg)
      * AI/dataset/raw/ayam-cincane/          (001.jpg .. 068.jpg)

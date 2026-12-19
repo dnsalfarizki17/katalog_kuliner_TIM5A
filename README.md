@@ -42,7 +42,7 @@ Sistem katalog pengetahuan kuliner lokal: kreator mengajukan foto dan fakta bers
 |-------------|--------------------|--------------------------------------------|
 | **CNN MobileNetV2 (Transfer Learning)** | Klasifikasi gambar lokal (3 kelas kuliner Samarinda) | **Akurasi uji 100,0%** (Macro F1: `1,000`; 3 prediksi ditahan pada ambang confidence `0,65`, coverage `90,0%`, akurasi prediksi diterima `100,0%`) |
 | **SVM Baseline (HSV + GLCM + LBP)** | Pembanding klasik & fallback lokal | **Akurasi uji 80,0%** (Macro F1: `0,794`; 19 prediksi ditahan pada ambang confidence `0,65`, coverage `36,7%`, akurasi prediksi diterima `100,0%`) |
-| **Gemini Vision API (`gemini-2.5-flash`)** | Modul bantu generatif (deskripsi visual, estimasi kalori, atribut sensorik, serta saran label dengan cadangan model lokal) | **Belum diverifikasi secara kuantitatif** pada split uji tertutup (memerlukan `GEMINI_API_KEY` aktif saat runtime) |
+| **Gemini Vision API (`gemini-3.5-flash-lite`)** | Modul bantu generatif (deskripsi visual, estimasi kalori, atribut sensorik, serta saran label dengan cadangan model lokal) | **Belum diverifikasi secara kuantitatif** pada split uji tertutup (memerlukan `GEMINI_API_KEY` aktif saat runtime) |
 
 ---
 
