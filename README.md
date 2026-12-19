@@ -12,15 +12,9 @@ Sistem katalog pengetahuan kuliner lokal: kreator mengajukan foto dan fakta bers
 
 ## Tangkapan Layar Aplikasi
 
-### 1. Alur Kurasi, Klasifikasi AI & Status On-Chain
-![Halaman Karya dan Alur Kurasi AI](docs/Gambar3.1_Alur_Kurasi_AI.png)
-*Tampilan formulir karya kreator (`FOOD-002`) yang menampilkan indikator kesiapan layanan AI (`Gemini Vision Siap` dan `Fallback CNN/SVM Siap`), hasil prediksi visual, atribut sensorik, serta status penerbitan on-chain.*
+> **Catatan:** Tangkapan layar antarmuka web (`Alur Kurasi AI` dan `Modal Detail NFT`) sementara ditahan dari repositori publik karena sedang dalam proses penggantian menggunakan foto kuliner dokumentasi pribadi asli tim.
 
-### 2. Galeri Publik & Modal Detail NFT
-![Galeri Publik dan Modal Detail NFT](docs/Gambar3.2_Detail_NFT_Modal.png)
-*Tampilan Galeri Publik dan Modal Detail NFT yang memuat identitas Token ID, Work ID, alamat pemilik hak cipta, lisensi IP (`CC-BY-4.0`), sumber tradisi, narasi budaya, `Token URI` IPFS, dan `Mint Tx Hash`.*
-
-### 3. Bukti Transaksi Mint ERC-721 di Sepolia Etherscan
+### Bukti Transaksi Mint ERC-721 di Sepolia Etherscan
 ![Bukti Transaksi Mint ERC-721 di Sepolia Etherscan](docs/Gambar3.3_Deploy_Sepolia_Etherscan.png)
 *Konfirmasi transaksi minting Token ERC-721 `Katalog Kuliner Lokal (KKL)` di jaringan Ethereum Sepolia Testnet (`Status: Success`).*
 
@@ -48,11 +42,10 @@ Sistem katalog pengetahuan kuliner lokal: kreator mengajukan foto dan fakta bers
 
 ## Dokumen Laporan (folder `docs/`)
 
-- `Laporan_Final_Kelompok7_KatalogKuliner.docx` — Laporan final proyek formal (`.docx`)
-- `Laporan_Final_Kelompok7_KatalogKuliner.pdf` — Versi PDF laporan final
-- `Gambar3.1_Alur_Kurasi_AI.png` — Tangkapan layar modul AI & kurasi web
-- `Gambar3.2_Detail_NFT_Modal.png` — Tangkapan layar galeri & modal detail NFT
 - `Gambar3.3_Deploy_Sepolia_Etherscan.png` — Tangkapan layar transaksi Sepolia Etherscan
+- `REKOMENDASI_KATEGORI_KULINER.md` — Catatan rekomendasi 3 kategori kuliner resmi
+- `USABILITY_TEST_TEMPLATE.md` — Templat pengujian usability aplikasi
+- *(Berkas `Laporan_Final_Kelompok7_KatalogKuliner.docx`/`.pdf` serta tangkapan layar UI `Gambar3.1` & `Gambar3.2` ditahan secara lokal sementara foto dokumentasi dan data NIM sedang ditinjau/disesuaikan untuk publikasi)*
 
 ---
 

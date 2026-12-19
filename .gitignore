@@ -23,6 +23,11 @@ backend/*.db
 AI/dataset/raw/
 AI/dataset/processed/
 AI/dataset/_work/
+sample_images/
+docs/Gambar3.1_Alur_Kurasi_AI.png
+docs/Gambar3.2_Detail_NFT_Modal.png
+docs/Laporan_Final_Kelompok7_KatalogKuliner.docx
+docs/Laporan_Final_Kelompok7_KatalogKuliner.pdf
 AI/models/*.pt
 AI/models/*.joblib
 blockchain/cache/
